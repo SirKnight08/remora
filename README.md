@@ -21,6 +21,7 @@ npm install
 npm run ios
 npm run android
 npm run web
+npm test
 ```
 
 ## Supabase setup

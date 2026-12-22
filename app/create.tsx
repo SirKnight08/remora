@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 
 import { ParsedReminder } from '@/src/domain/types';
 import { parseReminderInput } from '@/src/services/parser';
 import { useReminders } from '@/src/services/store';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 
 const recurrences: Array<ParsedReminder['recurrence']> = ['once', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
 
@@ -12,6 +13,27 @@ export default function CreateScreen() {
   const [input, setInput] = useState('');
   const [draft, setDraft] = useState<ParsedReminder | null>(null);
   const [delivery, setDelivery] = useState<'speak' | 'notification' | 'visual'>('speak');
+  const [listening, setListening] = useState(false);
+
+  useSpeechRecognitionEvent('result', (event) => {
+    const transcript = event.results?.map((result) => result.transcript).join(' ').trim();
+    if (transcript) setInput(transcript);
+  });
+  useSpeechRecognitionEvent('end', () => setListening(false));
+  useSpeechRecognitionEvent('error', () => setListening(false));
+
+  async function listen() {
+    const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!permission.granted) return;
+    setListening(true);
+    ExpoSpeechRecognitionModule.start({
+      lang: 'en-US',
+      continuous: false,
+      interimResults: true,
+      requiresOnDeviceRecognition: false,
+      addsPunctuation: true,
+    });
+  }
 
   function prepare() {
     if (!input.trim()) return;
@@ -44,6 +66,9 @@ export default function CreateScreen() {
         multiline
         style={styles.input}
       />
+      <TouchableOpacity style={[styles.voiceButton, listening && styles.voiceButtonActive]} onPress={() => listening ? ExpoSpeechRecognitionModule.abort() : listen()}>
+        <Text style={styles.voiceText}>{listening ? 'Listening… Tap to stop' : '🎙  Speak reminder'}</Text>
+      </TouchableOpacity>
       <TouchableOpacity style={styles.parseButton} onPress={prepare}>
         <Text style={styles.parseText}>Review schedule</Text>
       </TouchableOpacity>
@@ -86,6 +111,9 @@ const styles = StyleSheet.create({
   title: { color: '#171827', fontSize: 30, fontWeight: '800', marginBottom: 22 },
   label: { color: '#858AA1', fontSize: 13, fontWeight: '700', marginBottom: 8 },
   input: { minHeight: 110, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E5E8F3', padding: 16, color: '#272938', fontSize: 18, textAlignVertical: 'top' },
+  voiceButton: { alignItems: 'center', borderRadius: 16, borderWidth: 1, borderColor: '#DDE2F5', backgroundColor: '#EEF1FF', marginTop: 10, paddingVertical: 13 },
+  voiceButtonActive: { backgroundColor: '#FFECEF', borderColor: '#F3C8D0' },
+  voiceText: { color: '#5368DB', fontWeight: '800' },
   parseButton: { backgroundColor: '#171827', borderRadius: 18, alignItems: 'center', paddingVertical: 16, marginTop: 12 },
   parseText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
   preview: { backgroundColor: '#FFF', borderRadius: 24, padding: 18, marginTop: 18, borderWidth: 1, borderColor: '#E5E8F3' },

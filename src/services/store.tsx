@@ -5,6 +5,8 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { Reminder } from '@/src/domain/types';
 import { deleteReminder, getReminders, initDatabase, saveReminder, updateReminderStatus } from '@/src/storage/database';
 import { createId } from '@/src/utils/id';
+import { supabase } from '@/src/services/supabase';
+import { getPendingOutbox, markOutboxProcessed } from '@/src/storage/database';
 
 type ReminderStore = {
   reminders: Reminder[];
@@ -13,6 +15,8 @@ type ReminderStore = {
   snoozeReminder: (id: string, minutes?: number) => void;
   deleteReminder: (id: string) => void;
   speak: (text: string) => void;
+  updateReminder: (reminder: Reminder) => void;
+  sync: () => Promise<{ synced: number; failed: number }>;
 };
 
 const ReminderContext = createContext<ReminderStore | null>(null);
@@ -82,6 +86,51 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     speak(text) {
       Speech.stop();
       Speech.speak(text, { language: 'en-US', pitch: 1, rate: 0.95 });
+    },
+    updateReminder(reminder) {
+      saveReminder(reminder);
+      setReminders(getReminders());
+    },
+    async sync() {
+      if (!supabase) return { synced: 0, failed: 0 };
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData.session?.user.id;
+      if (!userId) return { synced: 0, failed: 0 };
+      let synced = 0;
+      let failed = 0;
+      for (const item of getPendingOutbox()) {
+        try {
+          const reminder = JSON.parse(item.payload) as Reminder;
+          if (item.operation === 'delete') {
+            const { error } = await supabase
+              .from('reminders')
+              .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+              .eq('id', item.entity_id)
+              .eq('user_id', userId);
+            if (error) throw error;
+          } else {
+            const { error } = await supabase.from('reminders').upsert({
+              id: reminder.id,
+              user_id: userId,
+              title: reminder.title,
+              spoken_text: reminder.spokenText,
+              category: reminder.category,
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              recurrence_rule: { type: reminder.recurrence },
+              scheduled_at: reminder.scheduledAt,
+              delivery_mode: reminder.deliveryMode,
+              status: reminder.status,
+              updated_at: reminder.createdAt,
+            });
+            if (error) throw error;
+          }
+          markOutboxProcessed(item.id);
+          synced += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      return { synced, failed };
     },
   }), [reminders]);
 

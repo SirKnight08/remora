@@ -121,6 +121,27 @@ export function deleteReminder(id: string) {
   );
 }
 
+export type OutboxRow = {
+  id: string;
+  entity_id: string;
+  operation: 'upsert' | 'delete';
+  payload: string;
+  created_at: string;
+  processed_at: string | null;
+};
+
+export function getPendingOutbox(): OutboxRow[] {
+  if (Platform.OS === 'web' || !db) return [];
+  return db.getAllSync(
+    'SELECT * FROM sync_outbox WHERE processed_at IS NULL ORDER BY created_at ASC',
+  ) as OutboxRow[];
+}
+
+export function markOutboxProcessed(id: string) {
+  if (Platform.OS === 'web' || !db) return;
+  db.runSync('UPDATE sync_outbox SET processed_at = ? WHERE id = ?', new Date().toISOString(), id);
+}
+
 function queueOutbox(operation: 'upsert', reminder: Reminder) {
   db.runSync(
     'INSERT OR REPLACE INTO sync_outbox (id, entity_id, operation, payload, created_at, processed_at) VALUES (?, ?, ?, ?, ?, NULL)',

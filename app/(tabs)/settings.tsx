@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Link } from 'expo-router';
+import { useReminders } from '@/src/services/store';
 
 export default function SettingsScreen() {
+  const { sync } = useReminders();
   const [quietHours, setQuietHours] = useState(true);
   const [offlineOnly, setOfflineOnly] = useState(true);
 
@@ -18,7 +21,8 @@ export default function SettingsScreen() {
         <Setting label="Offline-first mode" detail="Keep local reminders available" value={offlineOnly} onChange={setOfflineOnly} />
       </View>
       <Text style={styles.section}>Account & privacy</Text>
-      <TouchableOpacity style={styles.row}><Text style={styles.rowText}>Voice and speech</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
+      <Link href={"/auth" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Cloud account</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
+      <TouchableOpacity style={styles.row} onPress={() => sync()}><Text style={styles.rowText}>Sync now</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
       <TouchableOpacity style={styles.row}><Text style={styles.rowText}>Export data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
       <TouchableOpacity style={styles.row}><Text style={styles.rowText}>Delete account data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
       <Text style={styles.footer}>REMORA stores reminders locally on this device. Cloud backup is available only after Supabase configuration.</Text>

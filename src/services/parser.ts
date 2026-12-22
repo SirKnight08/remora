@@ -32,8 +32,11 @@ export function parseReminderInput(input: string, now: Date = new Date()): Parse
     if (scheduledAt <= now) scheduledAt.setDate(scheduledAt.getDate() + 1);
   }
 
-  if (/tomorrow/i.test(text)) scheduledAt.setDate(scheduledAt.getDate() + (scheduledAt.getDate() === now.getDate() ? 1 : 0));
-  if (/tomorrow/i.test(text) && scheduledAt.toDateString() === now.toDateString()) scheduledAt.setDate(scheduledAt.getDate() + 1);
+  if (/tomorrow/i.test(text)) {
+    scheduledAt.setDate(now.getDate() + 1);
+  } else if (/today/i.test(text)) {
+    scheduledAt.setDate(now.getDate());
+  }
 
   const cleanTitle = text
     .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/gi, '')

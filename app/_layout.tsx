@@ -6,6 +6,9 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { ReminderProvider } from '@/src/services/store';
+import { getPreferences } from '@/src/services/preferences';
+import { useState } from 'react';
+import { router } from 'expo-router';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -45,13 +48,26 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const [gateChecked, setGateChecked] = useState(false);
+
+  useEffect(() => {
+    getPreferences().then((preferences) => {
+      if (!preferences.onboardingComplete) router.replace('/onboarding' as any);
+      setGateChecked(true);
+    });
+  }, []);
+
+  if (!gateChecked) return null;
 
   return (
     <ReminderProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+          <Stack.Screen name="auth" options={{ presentation: 'modal', title: 'Cloud account' }} />
           <Stack.Screen name="create" options={{ presentation: 'modal', title: 'Create reminder' }} />
+          <Stack.Screen name="edit/[id]" options={{ presentation: 'modal', title: 'Edit reminder' }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
         </Stack>
       </ThemeProvider>

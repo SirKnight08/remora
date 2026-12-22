@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useReminders } from '@/src/services/store';
+import { Link } from 'expo-router';
 
 const filters = ['Today', 'Upcoming', 'Recurring', 'Completed', 'Missed'];
 
@@ -31,10 +32,12 @@ export default function RemindersScreen() {
           <View style={styles.empty}><Text style={styles.emptyTitle}>Nothing here</Text><Text style={styles.emptyText}>Your reminders will appear as you add them.</Text></View>
         ) : visible.map((item) => (
           <View key={item.id} style={styles.card}>
-            <TouchableOpacity onPress={() => speak(item.spokenText)}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardMeta}>{new Date(item.scheduledAt).toLocaleString()} · {item.recurrence}</Text>
-            </TouchableOpacity>
+            <Link href={{ pathname: '/edit/[id]', params: { id: item.id } } as any} asChild>
+              <TouchableOpacity onPress={() => speak(item.spokenText)}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.cardMeta}>{new Date(item.scheduledAt).toLocaleString()} · {item.recurrence}</Text>
+              </TouchableOpacity>
+            </Link>
             {item.status === 'scheduled' && (
               <View style={styles.actions}>
                 <TouchableOpacity onPress={() => snoozeReminder(item.id)} style={styles.action}><Text style={styles.actionText}>Snooze</Text></TouchableOpacity>
