@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useReminders } from '@/src/services/store';
+
+const filters = ['Today', 'Upcoming', 'Recurring', 'Completed', 'Missed'];
+
+export default function RemindersScreen() {
+  const [filter, setFilter] = useState('Upcoming');
+  const { reminders, completeReminder, snoozeReminder, deleteReminder, speak } = useReminders();
+
+  const visible = reminders.filter((item) => {
+    if (filter === 'Completed') return item.status === 'completed';
+    if (filter === 'Missed') return item.status === 'auto_handled';
+    if (filter === 'Recurring') return item.recurrence !== 'once';
+    if (filter === 'Today') return new Date(item.scheduledAt).toDateString() === new Date().toDateString();
+    return item.status === 'scheduled';
+  });
+
+  return (
+    <View style={styles.page}>
+      <Text style={styles.title}>Reminders</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+        {filters.map((item) => (
+          <TouchableOpacity key={item} onPress={() => setFilter(item)} style={[styles.filter, filter === item && styles.filterActive]}>
+            <Text style={[styles.filterText, filter === item && styles.filterTextActive]}>{item}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      <ScrollView contentContainerStyle={styles.list}>
+        {visible.length === 0 ? (
+          <View style={styles.empty}><Text style={styles.emptyTitle}>Nothing here</Text><Text style={styles.emptyText}>Your reminders will appear as you add them.</Text></View>
+        ) : visible.map((item) => (
+          <View key={item.id} style={styles.card}>
+            <TouchableOpacity onPress={() => speak(item.spokenText)}>
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardMeta}>{new Date(item.scheduledAt).toLocaleString()} · {item.recurrence}</Text>
+            </TouchableOpacity>
+            {item.status === 'scheduled' && (
+              <View style={styles.actions}>
+                <TouchableOpacity onPress={() => snoozeReminder(item.id)} style={styles.action}><Text style={styles.actionText}>Snooze</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => completeReminder(item.id)} style={[styles.action, styles.done]}><Text style={styles.doneText}>Done</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => deleteReminder(item.id)} style={styles.iconAction}><Text style={styles.actionText}>Delete</Text></TouchableOpacity>
+              </View>
+            )}
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#F5F7FF', paddingTop: 54 },
+  title: { color: '#171827', fontSize: 30, fontWeight: '800', marginHorizontal: 22, marginBottom: 16 },
+  filters: { paddingHorizontal: 22, gap: 8, paddingBottom: 14 },
+  filter: { borderRadius: 18, backgroundColor: '#E9EDFA', paddingHorizontal: 14, paddingVertical: 9 },
+  filterActive: { backgroundColor: '#171827' },
+  filterText: { color: '#737A99', fontWeight: '700' },
+  filterTextActive: { color: '#FFF' },
+  list: { paddingHorizontal: 22, paddingBottom: 100 },
+  card: { backgroundColor: '#FFF', borderRadius: 20, padding: 18, marginBottom: 12, borderWidth: 1, borderColor: '#EDEEFA' },
+  cardTitle: { color: '#272938', fontSize: 18, fontWeight: '800' },
+  cardMeta: { color: '#858AA1', marginTop: 6, textTransform: 'capitalize' },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  action: { borderRadius: 14, backgroundColor: '#EEF1FF', paddingHorizontal: 13, paddingVertical: 9 },
+  done: { backgroundColor: '#171827' },
+  iconAction: { marginLeft: 'auto', paddingHorizontal: 8, paddingVertical: 9 },
+  actionText: { color: '#5368DB', fontWeight: '700' },
+  doneText: { color: '#FFF', fontWeight: '700' },
+  empty: { alignItems: 'center', paddingTop: 80 },
+  emptyTitle: { color: '#272938', fontSize: 20, fontWeight: '800' },
+  emptyText: { color: '#858AA1', marginTop: 8, textAlign: 'center' },
+});

@@ -28,6 +28,11 @@ yarn-error.*
 
 # macOS
 .DS_Store
+
+.env
+.env.*
+*.pem
+*.p8
 *.pem
 
 # local env files

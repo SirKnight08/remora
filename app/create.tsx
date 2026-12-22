@@ -1,0 +1,107 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ParsedReminder } from '@/src/domain/types';
+import { parseReminderInput } from '@/src/services/parser';
+import { useReminders } from '@/src/services/store';
+
+const recurrences: Array<ParsedReminder['recurrence']> = ['once', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
+
+export default function CreateScreen() {
+  const { addReminder } = useReminders();
+  const [input, setInput] = useState('');
+  const [draft, setDraft] = useState<ParsedReminder | null>(null);
+  const [delivery, setDelivery] = useState<'speak' | 'notification' | 'visual'>('speak');
+
+  function prepare() {
+    if (!input.trim()) return;
+    setDraft(parseReminderInput(input));
+  }
+
+  function save() {
+    if (!draft) return;
+    addReminder({
+      title: draft.title,
+      spokenText: draft.spokenText,
+      category: 'Personal',
+      scheduledAt: draft.scheduledAt.toISOString(),
+      recurrence: draft.recurrence,
+      deliveryMode: delivery,
+    });
+    router.replace('/(tabs)');
+  }
+
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <TouchableOpacity onPress={() => router.back()}><Text style={styles.back}>‹  Back</Text></TouchableOpacity>
+      <Text style={styles.title}>Create reminder</Text>
+      <Text style={styles.label}>Type naturally</Text>
+      <TextInput
+        value={input}
+        onChangeText={(value) => { setInput(value); setDraft(null); }}
+        placeholder="Remind me to call Mum tomorrow at 6 PM"
+        placeholderTextColor="#A1A5B8"
+        multiline
+        style={styles.input}
+      />
+      <TouchableOpacity style={styles.parseButton} onPress={prepare}>
+        <Text style={styles.parseText}>Review schedule</Text>
+      </TouchableOpacity>
+
+      {draft && (
+        <View style={styles.preview}>
+          <Text style={styles.previewLabel}>PLEASE CONFIRM</Text>
+          <TextInput value={draft.title} onChangeText={(title) => setDraft({ ...draft, title, spokenText: title })} style={styles.titleInput} />
+          <Text style={styles.previewMeta}>{draft.scheduledAt.toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}</Text>
+          {draft.ambiguities.map((item) => <Text key={item} style={styles.warning}>• {item}</Text>)}
+          <Text style={styles.fieldLabel}>Repeat</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.options}>
+            {recurrences.map((item) => (
+              <TouchableOpacity key={item} onPress={() => setDraft({ ...draft, recurrence: item })} style={[styles.option, draft.recurrence === item && styles.optionActive]}>
+                <Text style={[styles.optionText, draft.recurrence === item && styles.optionTextActive]}>{item}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          <Text style={styles.fieldLabel}>Delivery</Text>
+          <View style={styles.deliveryRow}>
+            {(['speak', 'notification', 'visual'] as const).map((item) => (
+              <TouchableOpacity key={item} onPress={() => setDelivery(item)} style={[styles.delivery, delivery === item && styles.deliveryActive]}>
+                <Text style={[styles.optionText, delivery === item && styles.optionTextActive]}>{item}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <TouchableOpacity style={styles.saveButton} onPress={save}>
+            <Text style={styles.saveText}>Save reminder</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#F5F7FF' },
+  content: { padding: 22, paddingTop: 54, paddingBottom: 100 },
+  back: { color: '#5368DB', fontSize: 16, fontWeight: '700', marginBottom: 12 },
+  title: { color: '#171827', fontSize: 30, fontWeight: '800', marginBottom: 22 },
+  label: { color: '#858AA1', fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  input: { minHeight: 110, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E5E8F3', padding: 16, color: '#272938', fontSize: 18, textAlignVertical: 'top' },
+  parseButton: { backgroundColor: '#171827', borderRadius: 18, alignItems: 'center', paddingVertical: 16, marginTop: 12 },
+  parseText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+  preview: { backgroundColor: '#FFF', borderRadius: 24, padding: 18, marginTop: 18, borderWidth: 1, borderColor: '#E5E8F3' },
+  previewLabel: { color: '#7C8CF8', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  titleInput: { color: '#272938', fontSize: 22, fontWeight: '800', marginTop: 10, borderBottomWidth: 1, borderBottomColor: '#EEF0F7', paddingBottom: 8 },
+  previewMeta: { color: '#737A99', marginTop: 10 },
+  warning: { color: '#A87536', marginTop: 8 },
+  fieldLabel: { color: '#858AA1', fontSize: 12, fontWeight: '800', marginTop: 18, marginBottom: 8 },
+  options: { gap: 8 },
+  option: { backgroundColor: '#EEF1FF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9 },
+  optionActive: { backgroundColor: '#171827' },
+  optionText: { color: '#5368DB', fontWeight: '700', textTransform: 'capitalize' },
+  optionTextActive: { color: '#FFF' },
+  deliveryRow: { flexDirection: 'row', gap: 8 },
+  delivery: { flex: 1, alignItems: 'center', backgroundColor: '#EEF1FF', borderRadius: 14, paddingVertical: 10 },
+  deliveryActive: { backgroundColor: '#171827' },
+  saveButton: { backgroundColor: '#6D7FF7', borderRadius: 18, alignItems: 'center', paddingVertical: 16, marginTop: 20 },
+  saveText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+});

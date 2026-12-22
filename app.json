@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "remora-expo",
-    "slug": "remora-expo",
+    "name": "REMORA",
+    "slug": "remora",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -33,7 +33,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
-      ]
+      ],
+      "expo-sqlite",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true
