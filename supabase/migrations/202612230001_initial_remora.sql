@@ -54,3 +54,41 @@ create policy "Users manage own reminders" on public.reminders
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create index if not exists reminders_user_scheduled_idx on public.reminders(user_id, scheduled_at);
+
+create table if not exists public.feedback (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  category text not null,
+  message text not null,
+  app_version text not null,
+  platform text not null,
+  diagnostics_consent boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.feedback enable row level security;
+
+create policy "Users create own feedback" on public.feedback
+  for insert with check (auth.uid() = user_id);
+create policy "Users read own feedback" on public.feedback
+  for select using (auth.uid() = user_id);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)));
+  insert into public.user_preferences (user_id)
+  values (new.id)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();

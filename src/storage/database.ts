@@ -103,6 +103,8 @@ export function updateReminderStatus(id: string, status: Reminder['status']) {
     return;
   }
   db.runSync('UPDATE reminders SET status = ? WHERE id = ?', status, id);
+  const reminder = getReminders().find((item) => item.id === id);
+  if (reminder) queueOutbox('upsert', reminder);
 }
 
 export function deleteReminder(id: string) {
@@ -119,6 +121,15 @@ export function deleteReminder(id: string) {
     '{}',
     new Date().toISOString(),
   );
+}
+
+export function deleteAllReminders() {
+  if (Platform.OS === 'web') {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(WEB_STORAGE_KEY, '[]');
+    return;
+  }
+  db.runSync('DELETE FROM reminders');
+  db.runSync('DELETE FROM sync_outbox');
 }
 
 export type OutboxRow = {

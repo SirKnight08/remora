@@ -24,6 +24,18 @@ npm run web
 npm test
 ```
 
+## Native build readiness
+
+The app uses Expo development-build compatible native modules. Generate native projects with:
+
+```bash
+npx expo prebuild
+npm run ios
+npm run android
+```
+
+Physical-device testing is still required for notification permissions, exact alarms, speech recognition, background behavior and battery restrictions.
+
 ## Supabase setup
 
 1. Copy `.env.example` to `.env`.

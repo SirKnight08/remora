@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import * as Speech from 'expo-speech';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Reminder } from '@/src/domain/types';
-import { deleteReminder, getReminders, initDatabase, saveReminder, updateReminderStatus } from '@/src/storage/database';
+import { deleteAllReminders, deleteReminder, getReminders, initDatabase, saveReminder, updateReminderStatus } from '@/src/storage/database';
 import { createId } from '@/src/utils/id';
 import { supabase } from '@/src/services/supabase';
 import { getPendingOutbox, markOutboxProcessed } from '@/src/storage/database';
@@ -17,6 +17,8 @@ type ReminderStore = {
   speak: (text: string) => void;
   updateReminder: (reminder: Reminder) => void;
   sync: () => Promise<{ synced: number; failed: number }>;
+  exportData: () => Promise<string>;
+  deleteAll: () => Promise<void>;
 };
 
 const ReminderContext = createContext<ReminderStore | null>(null);
@@ -131,6 +133,13 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
         }
       }
       return { synced, failed };
+    },
+    async exportData() {
+      return JSON.stringify({ exportedAt: new Date().toISOString(), reminders: getReminders() }, null, 2);
+    },
+    async deleteAll() {
+      deleteAllReminders();
+      setReminders([]);
     },
   }), [reminders]);
 

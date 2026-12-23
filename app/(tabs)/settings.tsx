@@ -1,12 +1,57 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { Link } from 'expo-router';
 import { useReminders } from '@/src/services/store';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { supabase } from '@/src/services/supabase';
 
 export default function SettingsScreen() {
-  const { sync } = useReminders();
+  const { sync, exportData, deleteAll } = useReminders();
   const [quietHours, setQuietHours] = useState(true);
   const [offlineOnly, setOfflineOnly] = useState(true);
+
+  async function exportReminders() {
+    const data = await exportData();
+    if (Platform.OS === 'web') {
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'remora-export.json';
+      anchor.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    const file = new File(Paths.cache, `remora-export-${Date.now()}.json`);
+    await file.write(data);
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri);
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      'Delete local data?',
+      'This removes all reminders from this device. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteAll();
+            if (supabase) {
+              const { data } = await supabase.auth.getSession();
+              const userId = data.session?.user.id;
+              if (userId) {
+                await supabase.from('reminders').delete().eq('user_id', userId);
+                await supabase.functions.invoke('delete-account');
+              }
+            }
+          },
+        },
+      ],
+    );
+  }
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
@@ -23,8 +68,9 @@ export default function SettingsScreen() {
       <Text style={styles.section}>Account & privacy</Text>
       <Link href={"/auth" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Cloud account</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
       <TouchableOpacity style={styles.row} onPress={() => sync()}><Text style={styles.rowText}>Sync now</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
-      <TouchableOpacity style={styles.row}><Text style={styles.rowText}>Export data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
-      <TouchableOpacity style={styles.row}><Text style={styles.rowText}>Delete account data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.row} onPress={exportReminders}><Text style={styles.rowText}>Export data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
+      <Link href={"/feedback" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Send feedback</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
+      <TouchableOpacity style={styles.row} onPress={confirmDelete}><Text style={styles.rowText}>Delete account data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
       <Text style={styles.footer}>REMORA stores reminders locally on this device. Cloud backup is available only after Supabase configuration.</Text>
     </ScrollView>
   );

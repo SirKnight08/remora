@@ -66,6 +66,7 @@ function RootLayoutNav() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
           <Stack.Screen name="auth" options={{ presentation: 'modal', title: 'Cloud account' }} />
+          <Stack.Screen name="feedback" options={{ presentation: 'modal', title: 'Feedback' }} />
           <Stack.Screen name="create" options={{ presentation: 'modal', title: 'Create reminder' }} />
           <Stack.Screen name="edit/[id]" options={{ presentation: 'modal', title: 'Edit reminder' }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal' }} />

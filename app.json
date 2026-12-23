@@ -8,7 +8,12 @@
     "scheme": "remoraexpo",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow REMORA to recognize spoken reminder text.",
+        "NSMicrophoneUsageDescription": "Allow REMORA to use your microphone for explicit voice reminder input."
+      },
+      "bundleIdentifier": "com.skytech08088.remora"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +22,11 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.skytech08088.remora"
     },
     "web": {
       "bundler": "metro",
@@ -26,6 +35,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       [
         "expo-speech-recognition",
         {
@@ -43,7 +53,8 @@
       ],
       "expo-sqlite",
       "expo-secure-store",
-      "expo-speech-recognition"
+      "expo-speech-recognition",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true
