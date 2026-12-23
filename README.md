@@ -51,6 +51,8 @@ Physical-device testing is still required for notification permissions, exact al
 
 Never add a Supabase service-role key to the app.
 
+The configured test project is `remora` (project ref `rjukddmruvdexgtyltxm`). The migration and account-deletion function are deployed.
+
 ## Platform limitations
 
 Native background speech is not guaranteed when iOS or Android background execution limits apply. The app uses local notifications as a fallback and speaks reminder content when it is foregrounded or opened.

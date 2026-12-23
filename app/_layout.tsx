@@ -1,6 +1,4 @@
-import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
@@ -22,42 +20,18 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
-SplashScreen.preventAutoHideAsync();
-
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-  });
-
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
-  useEffect(() => {
-    if (error) throw error;
-  }, [error]);
-
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
-  if (!loaded) {
-    return null;
-  }
-
   return <RootLayoutNav />;
 }
 
 function RootLayoutNav() {
   const systemColorScheme = useColorScheme();
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>('system');
-  const [gateChecked, setGateChecked] = useState(false);
 
   useEffect(() => {
     getPreferences().then((preferences) => {
       setThemePreference(preferences.theme);
       if (!preferences.onboardingComplete) router.replace('/onboarding' as any);
-      setGateChecked(true);
     });
     Notifications.getLastNotificationResponseAsync().then((response) => {
       const spokenText = response?.notification.request.content.data?.spokenText;
@@ -70,7 +44,6 @@ function RootLayoutNav() {
     return () => subscription.remove();
   }, []);
 
-  if (!gateChecked) return null;
   const colorScheme = themePreference === 'system' ? systemColorScheme : themePreference;
 
   return (
