@@ -34,6 +34,18 @@ export default function HomeScreen() {
         </View>
       )}
 
+      {active.length > 0 && (
+        <TouchableOpacity
+          style={styles.briefingCard}
+          onPress={() => speak(`Good morning. Here is your briefing. ${active.slice(0, 5).map((item) => `${item.title} at ${new Date(item.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`).join('. ')}`)}>
+          <View>
+            <Text style={styles.briefingLabel}>MORNING BRIEFING</Text>
+            <Text style={styles.briefingTitle}>Hear today at a glance</Text>
+          </View>
+          <Text style={styles.briefingAction}>Play</Text>
+        </TouchableOpacity>
+      )}
+
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Today</Text>
         <Text style={styles.count}>{active.length} active</Text>
@@ -70,6 +82,10 @@ const styles = StyleSheet.create({
   heroLabel: { color: '#7C8CF8', fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   heroTitle: { color: '#171827', fontSize: 24, fontWeight: '800', marginTop: 12 },
   heroTime: { color: '#737A99', fontSize: 16, marginTop: 6 },
+  briefingCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#EEF1FF', borderRadius: 20, padding: 18, marginBottom: 26 },
+  briefingLabel: { color: '#5368DB', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  briefingTitle: { color: '#272938', fontSize: 16, fontWeight: '800', marginTop: 5 },
+  briefingAction: { color: '#5368DB', fontWeight: '800' },
   speakButton: { alignSelf: 'flex-start', marginTop: 18, backgroundColor: '#EEF1FF', borderRadius: 18, paddingHorizontal: 15, paddingVertical: 10 },
   speakText: { color: '#5368DB', fontWeight: '700' },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },

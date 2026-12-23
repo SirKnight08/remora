@@ -9,6 +9,7 @@ import { supabase } from '@/src/services/supabase';
 import { getPendingOutbox, markOutboxProcessed } from '@/src/storage/database';
 import { nextOccurrence } from '@/src/services/recurrence';
 import { isWithinQuietHours, reconcileMissedReminder } from '@/src/services/policies';
+import { reconcileScheduledNotifications } from '@/src/services/scheduler';
 
 type ReminderStore = {
   reminders: Reminder[];
@@ -33,6 +34,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     const stored = getReminders().map((reminder) => reconcileMissedReminder(reminder));
     stored.forEach((reminder) => saveReminder(reminder));
     setReminders(stored);
+    reconcileScheduledNotifications(stored).catch(() => undefined);
     Notifications.requestPermissionsAsync().catch(() => undefined);
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
@@ -59,6 +61,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       saveReminder(next);
       setReminders(getReminders());
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      reconcileScheduledNotifications(getReminders()).catch(() => undefined);
 
       if (next.deliveryMode !== 'visual') {
         const seconds = Math.max(1, Math.round((new Date(next.scheduledAt).getTime() - Date.now()) / 1000));
@@ -91,6 +94,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
         saveReminder(occurrence);
       }
       setReminders(getReminders());
+      reconcileScheduledNotifications(getReminders()).catch(() => undefined);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     },
     snoozeReminder(id, minutes = 10) {
@@ -108,10 +112,12 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
         }).catch(() => undefined);
       }
       setReminders(getReminders());
+      reconcileScheduledNotifications(getReminders()).catch(() => undefined);
     },
     deleteReminder(id) {
       deleteReminderFromDatabase(id);
       setReminders(getReminders());
+      reconcileScheduledNotifications(getReminders()).catch(() => undefined);
     },
     speak(text) {
       Speech.stop();
@@ -120,6 +126,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     updateReminder(reminder) {
       saveReminder(reminder);
       setReminders(getReminders());
+      reconcileScheduledNotifications(getReminders()).catch(() => undefined);
     },
     async sync() {
       if (!supabase) return { synced: 0, failed: 0 };

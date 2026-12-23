@@ -36,6 +36,12 @@ npm run android
 
 Physical-device testing is still required for notification permissions, exact alarms, speech recognition, background behavior and battery restrictions.
 
+## Latest delivery verification
+
+- TypeScript and unit tests pass.
+- Web production export succeeds.
+- Native Android Gradle configuration resolves Expo modules, but full compilation requires network access to Maven repositories.
+
 ## Supabase setup
 
 1. Copy `.env.example` to `.env`.

@@ -9,6 +9,8 @@ import { ReminderProvider } from '@/src/services/store';
 import { getPreferences } from '@/src/services/preferences';
 import { useState } from 'react';
 import { router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import * as Speech from 'expo-speech';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -55,6 +57,15 @@ function RootLayoutNav() {
       if (!preferences.onboardingComplete) router.replace('/onboarding' as any);
       setGateChecked(true);
     });
+    Notifications.getLastNotificationResponseAsync().then((response) => {
+      const spokenText = response?.notification.request.content.data?.spokenText;
+      if (typeof spokenText === 'string') Speech.speak(spokenText, { language: 'en-US' });
+    }).catch(() => undefined);
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const spokenText = response.notification.request.content.data?.spokenText;
+      if (typeof spokenText === 'string') Speech.speak(spokenText, { language: 'en-US' });
+    });
+    return () => subscription.remove();
   }, []);
 
   if (!gateChecked) return null;
