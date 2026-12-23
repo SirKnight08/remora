@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseReminderInput } from './parser';
-import { nextOccurrence } from './recurrence';
+import { monthSafely, nextOccurrence } from './recurrence';
 import { Reminder } from '../domain/types';
 import { isWithinQuietHours, reconcileMissedReminder } from './policies';
 
@@ -39,6 +39,14 @@ describe('nextOccurrence', () => {
         quietHoursEnd: '07:00',
       } as Reminder;
       expect(isWithinQuietHours(reminder, new Date('2026-12-23T23:30:00'))).toBe(true);
+    });
+
+    describe('monthSafely', () => {
+      it('clamps from January 31 to February', () => {
+        const next = monthSafely(new Date('2026-01-31T09:00:00'), 1);
+        expect(next.getMonth()).toBe(1);
+        expect(next.getDate()).toBe(28);
+      });
     });
 
     it('auto-handles missed reminders when policy requires it', () => {

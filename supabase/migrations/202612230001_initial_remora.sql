@@ -92,3 +92,24 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+create table if not exists public.reminder_occurrences (
+  id uuid primary key default gen_random_uuid(),
+  reminder_id uuid not null references public.reminders(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  scheduled_at timestamptz not null,
+  status text not null default 'scheduled',
+  acknowledged_at timestamptz,
+  completed_at timestamptz,
+  snoozed_until timestamptz,
+  auto_handled_at timestamptz,
+  delivery_attempts integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.reminder_occurrences enable row level security;
+create policy "Users manage own reminder occurrences" on public.reminder_occurrences
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create index if not exists occurrences_user_scheduled_idx
+  on public.reminder_occurrences(user_id, scheduled_at);

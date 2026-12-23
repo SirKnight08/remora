@@ -56,3 +56,7 @@ Never add a Supabase service-role key to the app.
 Native background speech is not guaranteed when iOS or Android background execution limits apply. The app uses local notifications as a fallback and speaks reminder content when it is foregrounded or opened.
 
 The implementation source of truth is retained in [PRD.md](./PRD.md).
+
+## Dependency security status
+
+Production dependency audit currently reports advisories in transitive Expo/config tooling. No broad forced upgrade is applied because it would change SDK compatibility; CI and local checks remain the release gate until a compatible SDK upgrade is independently verified.

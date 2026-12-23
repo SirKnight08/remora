@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { getPreferences, savePreferences } from '@/src/services/preferences';
 
 export default function SettingsScreen() {
-  const { sync, exportData, deleteAll } = useReminders();
+  const { sync, exportData, deleteAll, pendingSyncCount, lastSyncAt } = useReminders();
   const [quietHours, setQuietHours] = useState(true);
   const [offlineOnly, setOfflineOnly] = useState(true);
 
@@ -64,7 +64,6 @@ export default function SettingsScreen() {
               const { data } = await supabase.auth.getSession();
               const userId = data.session?.user.id;
               if (userId) {
-                await supabase.from('reminders').delete().eq('user_id', userId);
                 await supabase.functions.invoke('delete-account');
               }
             }
@@ -89,6 +88,10 @@ export default function SettingsScreen() {
       <Text style={styles.section}>Account & privacy</Text>
       <Link href={"/auth" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Cloud account</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
       <TouchableOpacity style={styles.row} onPress={() => sync()}><Text style={styles.rowText}>Sync now</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
+      <View style={styles.statusCard}>
+        <Text style={styles.statusTitle}>{pendingSyncCount} pending changes</Text>
+        <Text style={styles.statusDetail}>{lastSyncAt ? `Last synced ${new Date(lastSyncAt).toLocaleString()}` : 'Not synced yet'}</Text>
+      </View>
       <TouchableOpacity style={styles.row} onPress={exportReminders}><Text style={styles.rowText}>Export data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
       <Link href={"/feedback" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Send feedback</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
       <TouchableOpacity style={styles.row} onPress={confirmDelete}><Text style={styles.rowText}>Delete account data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
@@ -124,4 +127,7 @@ const styles = StyleSheet.create({
   rowText: { color: '#272938', fontSize: 16, fontWeight: '700' },
   chevron: { color: '#858AA1', fontSize: 24 },
   footer: { color: '#858AA1', fontSize: 12, lineHeight: 18, marginTop: 16, textAlign: 'center' },
+  statusCard: { backgroundColor: '#EEF1FF', borderRadius: 16, padding: 14, marginBottom: 8 },
+  statusTitle: { color: '#5368DB', fontWeight: '800' },
+  statusDetail: { color: '#737A99', marginTop: 4 },
 });

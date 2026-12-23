@@ -6,7 +6,7 @@ import { Reminder } from '@/src/domain/types';
 import { deleteAllReminders, deleteReminder, getReminders, initDatabase, saveReminder, updateReminderStatus } from '@/src/storage/database';
 import { createId } from '@/src/utils/id';
 import { supabase } from '@/src/services/supabase';
-import { getPendingOutbox, markOutboxProcessed } from '@/src/storage/database';
+import { getPendingOutbox, getPendingOutboxCount, markOutboxProcessed } from '@/src/storage/database';
 import { nextOccurrence } from '@/src/services/recurrence';
 import { isWithinQuietHours, reconcileMissedReminder } from '@/src/services/policies';
 import { reconcileScheduledNotifications } from '@/src/services/scheduler';
@@ -22,18 +22,23 @@ type ReminderStore = {
   sync: () => Promise<{ synced: number; failed: number }>;
   exportData: () => Promise<string>;
   deleteAll: () => Promise<void>;
+  pendingSyncCount: number;
+  lastSyncAt: string | null;
 };
 
 const ReminderContext = createContext<ReminderStore | null>(null);
 
 export function ReminderProvider({ children }: { children: React.ReactNode }) {
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   useEffect(() => {
     initDatabase();
     const stored = getReminders().map((reminder) => reconcileMissedReminder(reminder));
     stored.forEach((reminder) => saveReminder(reminder));
     setReminders(stored);
+    setPendingSyncCount(getPendingOutboxCount());
     reconcileScheduledNotifications(stored).catch(() => undefined);
     Notifications.requestPermissionsAsync().catch(() => undefined);
     Notifications.setNotificationHandler({
@@ -48,6 +53,8 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<ReminderStore>(() => ({
     reminders,
+    pendingSyncCount,
+    lastSyncAt,
     addReminder(reminder) {
       const next: Reminder = {
         ...reminder,
@@ -62,6 +69,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       setReminders(getReminders());
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       reconcileScheduledNotifications(getReminders()).catch(() => undefined);
+      setPendingSyncCount(getPendingOutboxCount());
 
       if (next.deliveryMode !== 'visual') {
         const seconds = Math.max(1, Math.round((new Date(next.scheduledAt).getTime() - Date.now()) / 1000));
@@ -95,6 +103,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       }
       setReminders(getReminders());
       reconcileScheduledNotifications(getReminders()).catch(() => undefined);
+      setPendingSyncCount(getPendingOutboxCount());
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     },
     snoozeReminder(id, minutes = 10) {
@@ -113,11 +122,13 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       }
       setReminders(getReminders());
       reconcileScheduledNotifications(getReminders()).catch(() => undefined);
+      setPendingSyncCount(getPendingOutboxCount());
     },
     deleteReminder(id) {
       deleteReminderFromDatabase(id);
       setReminders(getReminders());
       reconcileScheduledNotifications(getReminders()).catch(() => undefined);
+      setPendingSyncCount(getPendingOutboxCount());
     },
     speak(text) {
       Speech.stop();
@@ -127,6 +138,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       saveReminder(reminder);
       setReminders(getReminders());
       reconcileScheduledNotifications(getReminders()).catch(() => undefined);
+      setPendingSyncCount(getPendingOutboxCount());
     },
     async sync() {
       if (!supabase) return { synced: 0, failed: 0 };
@@ -167,6 +179,8 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
           failed += 1;
         }
       }
+      setPendingSyncCount(getPendingOutboxCount());
+      if (synced > 0) setLastSyncAt(new Date().toISOString());
       return { synced, failed };
     },
     async exportData() {
@@ -175,8 +189,9 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     async deleteAll() {
       deleteAllReminders();
       setReminders([]);
+      setPendingSyncCount(getPendingOutboxCount());
     },
-  }), [reminders]);
+  }), [reminders, pendingSyncCount, lastSyncAt]);
 
   return <ReminderContext.Provider value={value}>{children}</ReminderContext.Provider>;
 }

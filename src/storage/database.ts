@@ -153,6 +153,12 @@ export function markOutboxProcessed(id: string) {
   db.runSync('UPDATE sync_outbox SET processed_at = ? WHERE id = ?', new Date().toISOString(), id);
 }
 
+export function getPendingOutboxCount() {
+  if (Platform.OS === 'web' || !db) return 0;
+  const row = db.getFirstSync('SELECT COUNT(*) AS count FROM sync_outbox WHERE processed_at IS NULL') as { count: number } | null;
+  return row?.count ?? 0;
+}
+
 function queueOutbox(operation: 'upsert', reminder: Reminder) {
   db.runSync(
     'INSERT OR REPLACE INTO sync_outbox (id, entity_id, operation, payload, created_at, processed_at) VALUES (?, ?, ?, ?, ?, NULL)',
