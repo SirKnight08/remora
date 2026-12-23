@@ -16,6 +16,7 @@ type ReminderStore = {
   addReminder: (reminder: Omit<Reminder, 'id' | 'createdAt' | 'status'>) => void;
   completeReminder: (id: string) => void;
   snoozeReminder: (id: string, minutes?: number) => void;
+  moveReminderTomorrow: (id: string) => void;
   deleteReminder: (id: string) => void;
   speak: (text: string) => void;
   updateReminder: (reminder: Reminder) => void;
@@ -120,6 +121,20 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
           trigger: { type: 'timeInterval', seconds: minutes * 60 } as any,
         }).catch(() => undefined);
       }
+      setReminders(getReminders());
+      reconcileScheduledNotifications(getReminders()).catch(() => undefined);
+      setPendingSyncCount(getPendingOutboxCount());
+    },
+    moveReminderTomorrow(id) {
+      const reminder = reminders.find((item) => item.id === id);
+      if (!reminder) return;
+      const tomorrow = new Date(reminder.scheduledAt);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      saveReminder({
+        ...reminder,
+        scheduledAt: tomorrow.toISOString(),
+        status: 'scheduled',
+      });
       setReminders(getReminders());
       reconcileScheduledNotifications(getReminders()).catch(() => undefined);
       setPendingSyncCount(getPendingOutboxCount());

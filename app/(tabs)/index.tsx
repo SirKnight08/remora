@@ -1,9 +1,15 @@
 import { Link } from 'expo-router';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useReminders } from '@/src/services/store';
+import { useEffect, useState } from 'react';
+import { getPreferences, CompanionIdentity } from '@/src/services/preferences';
 
 export default function HomeScreen() {
   const { reminders, speak } = useReminders();
+  const [companion, setCompanion] = useState<CompanionIdentity>('REMORA');
+  useEffect(() => {
+    getPreferences().then((preferences) => setCompanion(preferences.companion));
+  }, []);
   const active = reminders.filter((item) => item.status === 'scheduled');
   const next = [...active].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0];
 
@@ -14,7 +20,7 @@ export default function HomeScreen() {
           <Text style={styles.kicker}>GOOD MORNING</Text>
           <Text style={styles.title}>What matters next?</Text>
         </View>
-        <View style={styles.orb}><Text style={styles.orbText}>R</Text></View>
+        <View style={styles.orb}><Text style={styles.orbText}>{companion[0]}</Text></View>
       </View>
 
       {next ? (

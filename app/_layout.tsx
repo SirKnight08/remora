@@ -49,11 +49,13 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
+  const systemColorScheme = useColorScheme();
+  const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>('system');
   const [gateChecked, setGateChecked] = useState(false);
 
   useEffect(() => {
     getPreferences().then((preferences) => {
+      setThemePreference(preferences.theme);
       if (!preferences.onboardingComplete) router.replace('/onboarding' as any);
       setGateChecked(true);
     });
@@ -69,6 +71,7 @@ function RootLayoutNav() {
   }, []);
 
   if (!gateChecked) return null;
+  const colorScheme = themePreference === 'system' ? systemColorScheme : themePreference;
 
   return (
     <ReminderProvider>

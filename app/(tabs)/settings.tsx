@@ -7,17 +7,23 @@ import * as Sharing from 'expo-sharing';
 import { supabase } from '@/src/services/supabase';
 import { useEffect } from 'react';
 import { getPreferences, savePreferences } from '@/src/services/preferences';
+import * as Speech from 'expo-speech';
 
 export default function SettingsScreen() {
   const { sync, exportData, deleteAll, pendingSyncCount, lastSyncAt } = useReminders();
   const [quietHours, setQuietHours] = useState(true);
   const [offlineOnly, setOfflineOnly] = useState(true);
+  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
+  const [voices, setVoices] = useState<Speech.Voice[]>([]);
+  const [syncStatus, setSyncStatus] = useState('');
 
   useEffect(() => {
     getPreferences().then((preferences) => {
       setQuietHours(preferences.quietHoursEnabled);
       setOfflineOnly(preferences.offlineOnly);
+      setTheme(preferences.theme);
     });
+    Speech.getAvailableVoicesAsync().then(setVoices).catch(() => setVoices([]));
   }, []);
 
   async function changeQuietHours(value: boolean) {
@@ -30,6 +36,21 @@ export default function SettingsScreen() {
     setOfflineOnly(value);
     const preferences = await getPreferences();
     await savePreferences({ ...preferences, offlineOnly: value });
+  }
+
+  async function changeTheme(value: 'light' | 'dark' | 'system') {
+    setTheme(value);
+    const preferences = await getPreferences();
+    await savePreferences({ ...preferences, theme: value });
+  }
+
+  async function syncNow() {
+    const result = await sync();
+    setSyncStatus(result.failed
+      ? `${result.failed} change${result.failed === 1 ? '' : 's'} failed to sync`
+      : result.synced
+        ? `${result.synced} change${result.synced === 1 ? '' : 's'} synced`
+        : 'No pending changes');
   }
 
   async function exportReminders() {
@@ -85,9 +106,23 @@ export default function SettingsScreen() {
         <Setting label="Quiet hours" detail="Reduce interruptions after 10 PM" value={quietHours} onChange={changeQuietHours} />
         <Setting label="Offline-first mode" detail="Keep local reminders available" value={offlineOnly} onChange={changeOfflineOnly} />
       </View>
+      <Text style={styles.section}>Theme</Text>
+      <View style={styles.themeRow}>
+        {(['light', 'dark', 'system'] as const).map((value) => (
+          <TouchableOpacity key={value} onPress={() => changeTheme(value)} style={[styles.themeOption, theme === value && styles.themeOptionActive]}>
+            <Text style={[styles.themeText, theme === value && styles.themeTextActive]}>{value}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <Text style={styles.section}>Voice library</Text>
+      <View style={styles.statusCard}>
+        <Text style={styles.statusTitle}>{voices.length ? `${voices.length} device voices available` : 'No voice availability data yet'}</Text>
+        <Text style={styles.statusDetail}>{voices.slice(0, 3).map((voice) => voice.name).join(', ')}</Text>
+      </View>
       <Text style={styles.section}>Account & privacy</Text>
       <Link href={"/auth" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Cloud account</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
-      <TouchableOpacity style={styles.row} onPress={() => sync()}><Text style={styles.rowText}>Sync now</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.row} onPress={syncNow}><Text style={styles.rowText}>Sync now</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
+      {syncStatus ? <Text style={styles.syncStatus}>{syncStatus}</Text> : null}
       <View style={styles.statusCard}>
         <Text style={styles.statusTitle}>{pendingSyncCount} pending changes</Text>
         <Text style={styles.statusDetail}>{lastSyncAt ? `Last synced ${new Date(lastSyncAt).toLocaleString()}` : 'Not synced yet'}</Text>
@@ -130,4 +165,10 @@ const styles = StyleSheet.create({
   statusCard: { backgroundColor: '#EEF1FF', borderRadius: 16, padding: 14, marginBottom: 8 },
   statusTitle: { color: '#5368DB', fontWeight: '800' },
   statusDetail: { color: '#737A99', marginTop: 4 },
+  themeRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
+  themeOption: { flex: 1, alignItems: 'center', backgroundColor: '#FFF', borderRadius: 14, paddingVertical: 12, borderWidth: 1, borderColor: '#E5E8F3' },
+  themeOptionActive: { backgroundColor: '#171827', borderColor: '#171827' },
+  themeText: { color: '#737A99', fontWeight: '700', textTransform: 'capitalize' },
+  themeTextActive: { color: '#FFF' },
+  syncStatus: { color: '#5368DB', textAlign: 'center', marginBottom: 8 },
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useReminders } from '@/src/services/store';
 import { Link } from 'expo-router';
 
@@ -7,9 +7,11 @@ const filters = ['Today', 'Upcoming', 'Recurring', 'Completed', 'Missed'];
 
 export default function RemindersScreen() {
   const [filter, setFilter] = useState('Upcoming');
-  const { reminders, completeReminder, snoozeReminder, deleteReminder, speak } = useReminders();
+  const [query, setQuery] = useState('');
+  const { reminders, completeReminder, snoozeReminder, moveReminderTomorrow, deleteReminder, speak } = useReminders();
 
   const visible = reminders.filter((item) => {
+    if (query && !`${item.title} ${item.category} ${item.recurrence}`.toLowerCase().includes(query.toLowerCase())) return false;
     if (filter === 'Completed') return item.status === 'completed';
     if (filter === 'Missed') return item.status === 'auto_handled';
     if (filter === 'Recurring') return item.recurrence !== 'once';
@@ -27,6 +29,13 @@ export default function RemindersScreen() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      <TextInput
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Search reminders"
+        placeholderTextColor="#A1A5B8"
+        style={styles.search}
+      />
       <ScrollView contentContainerStyle={styles.list}>
         {visible.length === 0 ? (
           <View style={styles.empty}><Text style={styles.emptyTitle}>Nothing here</Text><Text style={styles.emptyText}>Your reminders will appear as you add them.</Text></View>
@@ -41,6 +50,7 @@ export default function RemindersScreen() {
             {item.status === 'scheduled' && (
               <View style={styles.actions}>
                 <TouchableOpacity onPress={() => snoozeReminder(item.id)} style={styles.action}><Text style={styles.actionText}>Snooze</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => moveReminderTomorrow(item.id)} style={styles.action}><Text style={styles.actionText}>Tomorrow</Text></TouchableOpacity>
                 <TouchableOpacity onPress={() => completeReminder(item.id)} style={[styles.action, styles.done]}><Text style={styles.doneText}>Done</Text></TouchableOpacity>
                 <TouchableOpacity onPress={() => deleteReminder(item.id)} style={styles.iconAction}><Text style={styles.actionText}>Delete</Text></TouchableOpacity>
               </View>
@@ -60,6 +70,7 @@ const styles = StyleSheet.create({
   filterActive: { backgroundColor: '#171827' },
   filterText: { color: '#737A99', fontWeight: '700' },
   filterTextActive: { color: '#FFF' },
+  search: { marginHorizontal: 22, marginBottom: 12, backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: '#E5E8F3', paddingHorizontal: 14, paddingVertical: 11, color: '#272938' },
   list: { paddingHorizontal: 22, paddingBottom: 100 },
   card: { backgroundColor: '#FFF', borderRadius: 20, padding: 18, marginBottom: 12, borderWidth: 1, borderColor: '#EDEEFA' },
   cardTitle: { color: '#272938', fontSize: 18, fontWeight: '800' },
