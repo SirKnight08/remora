@@ -9,6 +9,10 @@ export type Preferences = {
   theme: 'light' | 'dark' | 'system';
   speechRate: number;
   speakingStyle: 'friendly' | 'neutral' | 'concise' | 'professional';
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  offlineOnly: boolean;
 };
 
 const KEY = 'remora.preferences';
@@ -18,6 +22,10 @@ export const defaultPreferences: Preferences = {
   theme: 'system',
   speechRate: 0.95,
   speakingStyle: 'friendly',
+  quietHoursEnabled: true,
+  quietHoursStart: '22:00',
+  quietHoursEnd: '07:00',
+  offlineOnly: true,
 };
 
 export async function getPreferences(): Promise<Preferences> {

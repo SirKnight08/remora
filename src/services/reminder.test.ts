@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseReminderInput } from './parser';
 import { nextOccurrence } from './recurrence';
 import { Reminder } from '../domain/types';
+import { isWithinQuietHours, reconcileMissedReminder } from './policies';
 
 describe('parseReminderInput', () => {
   it('parses tomorrow and PM time', () => {
@@ -28,5 +29,25 @@ describe('nextOccurrence', () => {
     } as Reminder;
     const next = nextOccurrence(reminder);
     expect(next.getDay()).toBe(1);
+  });
+
+  describe('delivery policies', () => {
+    it('detects overnight quiet hours', () => {
+      const reminder = {
+        quietHoursEnabled: true,
+        quietHoursStart: '22:00',
+        quietHoursEnd: '07:00',
+      } as Reminder;
+      expect(isWithinQuietHours(reminder, new Date('2026-12-23T23:30:00'))).toBe(true);
+    });
+
+    it('auto-handles missed reminders when policy requires it', () => {
+      const reminder = {
+        scheduledAt: '2026-12-22T09:00:00',
+        status: 'scheduled',
+        missedPolicy: 'auto_handle',
+      } as Reminder;
+      expect(reconcileMissedReminder(reminder, new Date('2026-12-23T09:00:00'))?.status).toBe('auto_handled');
+    });
   });
 });

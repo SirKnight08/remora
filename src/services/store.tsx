@@ -7,6 +7,8 @@ import { deleteAllReminders, deleteReminder, getReminders, initDatabase, saveRem
 import { createId } from '@/src/utils/id';
 import { supabase } from '@/src/services/supabase';
 import { getPendingOutbox, markOutboxProcessed } from '@/src/storage/database';
+import { nextOccurrence } from '@/src/services/recurrence';
+import { isWithinQuietHours, reconcileMissedReminder } from '@/src/services/policies';
 
 type ReminderStore = {
   reminders: Reminder[];
@@ -28,7 +30,9 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     initDatabase();
-    setReminders(getReminders());
+    const stored = getReminders().map((reminder) => reconcileMissedReminder(reminder));
+    stored.forEach((reminder) => saveReminder(reminder));
+    setReminders(stored);
     Notifications.requestPermissionsAsync().catch(() => undefined);
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
@@ -48,6 +52,9 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
         id: createId(),
         status: 'scheduled',
         createdAt: new Date().toISOString(),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        unansweredTimeoutMinutes: 10,
+        missedPolicy: 'catch_up',
       };
       saveReminder(next);
       setReminders(getReminders());
@@ -55,6 +62,11 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
 
       if (next.deliveryMode !== 'visual') {
         const seconds = Math.max(1, Math.round((new Date(next.scheduledAt).getTime() - Date.now()) / 1000));
+        if (isWithinQuietHours(next)) {
+          if (next.quietHoursPolicy === 'visual') {
+            return;
+          }
+        }
         Notifications.scheduleNotificationAsync({
           content: {
             title: 'REMORA',
@@ -67,6 +79,17 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     },
     completeReminder(id) {
       updateReminderStatus(id, 'completed');
+      const reminder = reminders.find((item) => item.id === id);
+      if (reminder && reminder.recurrence !== 'once') {
+        const occurrence: Reminder = {
+          ...reminder,
+          id: createId(),
+          scheduledAt: nextOccurrence(reminder).toISOString(),
+          status: 'scheduled',
+          createdAt: new Date().toISOString(),
+        };
+        saveReminder(occurrence);
+      }
       setReminders(getReminders());
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     },
@@ -74,6 +97,11 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       updateReminderStatus(id, 'snoozed');
       const reminder = reminders.find((item) => item.id === id);
       if (reminder) {
+        saveReminder({
+          ...reminder,
+          scheduledAt: new Date(Date.now() + minutes * 60 * 1000).toISOString(),
+          status: 'snoozed',
+        });
         Notifications.scheduleNotificationAsync({
           content: { title: 'REMORA', body: reminder.title },
           trigger: { type: 'timeInterval', seconds: minutes * 60 } as any,

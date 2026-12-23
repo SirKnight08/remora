@@ -15,13 +15,22 @@ export function nextOccurrence(reminder: Reminder, after = new Date(reminder.sch
       next.setDate(next.getDate() + 7);
       break;
     case 'monthly':
-      next.setMonth(next.getMonth() + 1);
-      break;
+      return monthSafely(next, 1);
     case 'yearly':
       next.setFullYear(next.getFullYear() + 1);
       break;
     default:
       return next;
   }
+  return next;
+}
+
+export function monthSafely(date: Date, months: number) {
+  const day = date.getDate();
+  const next = new Date(date);
+  next.setDate(1);
+  next.setMonth(next.getMonth() + months);
+  const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+  next.setDate(Math.min(day, lastDay));
   return next;
 }

@@ -5,11 +5,32 @@ import { useReminders } from '@/src/services/store';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { supabase } from '@/src/services/supabase';
+import { useEffect } from 'react';
+import { getPreferences, savePreferences } from '@/src/services/preferences';
 
 export default function SettingsScreen() {
   const { sync, exportData, deleteAll } = useReminders();
   const [quietHours, setQuietHours] = useState(true);
   const [offlineOnly, setOfflineOnly] = useState(true);
+
+  useEffect(() => {
+    getPreferences().then((preferences) => {
+      setQuietHours(preferences.quietHoursEnabled);
+      setOfflineOnly(preferences.offlineOnly);
+    });
+  }, []);
+
+  async function changeQuietHours(value: boolean) {
+    setQuietHours(value);
+    const preferences = await getPreferences();
+    await savePreferences({ ...preferences, quietHoursEnabled: value });
+  }
+
+  async function changeOfflineOnly(value: boolean) {
+    setOfflineOnly(value);
+    const preferences = await getPreferences();
+    await savePreferences({ ...preferences, offlineOnly: value });
+  }
 
   async function exportReminders() {
     const data = await exportData();
@@ -62,8 +83,8 @@ export default function SettingsScreen() {
       </View>
       <Text style={styles.section}>Experience</Text>
       <View style={styles.card}>
-        <Setting label="Quiet hours" detail="Reduce interruptions after 10 PM" value={quietHours} onChange={setQuietHours} />
-        <Setting label="Offline-first mode" detail="Keep local reminders available" value={offlineOnly} onChange={setOfflineOnly} />
+        <Setting label="Quiet hours" detail="Reduce interruptions after 10 PM" value={quietHours} onChange={changeQuietHours} />
+        <Setting label="Offline-first mode" detail="Keep local reminders available" value={offlineOnly} onChange={changeOfflineOnly} />
       </View>
       <Text style={styles.section}>Account & privacy</Text>
       <Link href={"/auth" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Cloud account</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>

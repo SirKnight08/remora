@@ -1,4 +1,6 @@
 export type ReminderStatus = 'scheduled' | 'completed' | 'snoozed' | 'auto_handled';
+export type QuietHoursPolicy = 'suppress' | 'defer' | 'visual';
+export type MissedPolicy = 'catch_up' | 'next_window' | 'auto_handle' | 'leave_pending';
 
 export type Reminder = {
   id: string;
@@ -10,6 +12,13 @@ export type Reminder = {
   deliveryMode: 'speak' | 'notification' | 'visual';
   status: ReminderStatus;
   createdAt: string;
+  timezone?: string;
+  quietHoursEnabled?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
+  quietHoursPolicy?: QuietHoursPolicy;
+  unansweredTimeoutMinutes?: number;
+  missedPolicy?: MissedPolicy;
 };
 
 export type ParsedReminder = {
