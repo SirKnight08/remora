@@ -63,7 +63,7 @@ export default function RemindersScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F5F7FF', paddingTop: 54 },
+  page: { flex: 1, backgroundColor: '#EEF1FF', paddingTop: 54 },
   title: { color: '#171827', fontSize: 30, fontWeight: '800', marginHorizontal: 22, marginBottom: 16 },
   filters: { paddingHorizontal: 22, gap: 8, paddingBottom: 14 },
   filter: { borderRadius: 18, backgroundColor: '#E9EDFA', paddingHorizontal: 14, paddingVertical: 9 },
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   filterTextActive: { color: '#FFF' },
   search: { marginHorizontal: 22, marginBottom: 12, backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: '#E5E8F3', paddingHorizontal: 14, paddingVertical: 11, color: '#272938' },
   list: { paddingHorizontal: 22, paddingBottom: 100 },
-  card: { backgroundColor: '#FFF', borderRadius: 20, padding: 18, marginBottom: 12, borderWidth: 1, borderColor: '#EDEEFA' },
+  card: { backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 22, padding: 18, marginBottom: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)', shadowColor: '#6977B8', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
   cardTitle: { color: '#272938', fontSize: 18, fontWeight: '800' },
   cardMeta: { color: '#858AA1', marginTop: 6, textTransform: 'capitalize' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 16 },

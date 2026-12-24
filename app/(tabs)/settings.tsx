@@ -8,6 +8,7 @@ import { supabase } from '@/src/services/supabase';
 import { useEffect } from 'react';
 import { getPreferences, savePreferences } from '@/src/services/preferences';
 import * as Speech from 'expo-speech';
+import { BrandMark } from '@/src/components/BrandMark';
 
 export default function SettingsScreen() {
   const { sync, exportData, deleteAll, pendingSyncCount, lastSyncAt } = useReminders();
@@ -16,12 +17,14 @@ export default function SettingsScreen() {
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
   const [voices, setVoices] = useState<Speech.Voice[]>([]);
   const [syncStatus, setSyncStatus] = useState('');
+  const [voiceId, setVoiceId] = useState<string | null>(null);
 
   useEffect(() => {
     getPreferences().then((preferences) => {
       setQuietHours(preferences.quietHoursEnabled);
       setOfflineOnly(preferences.offlineOnly);
       setTheme(preferences.theme);
+      setVoiceId(preferences.voiceId);
     });
     Speech.getAvailableVoicesAsync().then(setVoices).catch(() => setVoices([]));
   }, []);
@@ -51,6 +54,12 @@ export default function SettingsScreen() {
       : result.synced
         ? `${result.synced} change${result.synced === 1 ? '' : 's'} synced`
         : 'No pending changes');
+  }
+
+  async function selectVoice(id: string) {
+    setVoiceId(id);
+    const preferences = await getPreferences();
+    await savePreferences({ ...preferences, voiceId: id });
   }
 
   async function exportReminders() {
@@ -98,7 +107,7 @@ export default function SettingsScreen() {
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Settings</Text>
       <View style={styles.profile}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>R</Text></View>
+        <BrandMark size={54} />
         <View><Text style={styles.profileName}>REMORA</Text><Text style={styles.profileMeta}>Local companion</Text></View>
       </View>
       <Text style={styles.section}>Experience</Text>
@@ -119,6 +128,17 @@ export default function SettingsScreen() {
         <Text style={styles.statusTitle}>{voices.length ? `${voices.length} device voices available` : 'No voice availability data yet'}</Text>
         <Text style={styles.statusDetail}>{voices.slice(0, 3).map((voice) => voice.name).join(', ')}</Text>
       </View>
+      {voices.slice(0, 8).map((voice) => (
+        <TouchableOpacity key={voice.identifier} onPress={() => selectVoice(voice.identifier)} style={[styles.voiceRow, voiceId === voice.identifier && styles.voiceRowActive]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.voiceName}>{voice.name}</Text>
+            <Text style={styles.voiceMeta}>{voice.language}</Text>
+          </View>
+          <TouchableOpacity onPress={() => {
+            Speech.speak(`This is ${voice.name}.`, { voice: voice.identifier, language: voice.language });
+          }}><Text style={styles.previewText}>Preview</Text></TouchableOpacity>
+        </TouchableOpacity>
+      ))}
       <Text style={styles.section}>Account & privacy</Text>
       <Link href={"/auth" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Cloud account</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
       <TouchableOpacity style={styles.row} onPress={syncNow}><Text style={styles.rowText}>Sync now</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
@@ -145,10 +165,10 @@ function Setting({ label, detail, value, onChange }: { label: string; detail: st
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F5F7FF' },
+  page: { flex: 1, backgroundColor: '#EEF1FF' },
   content: { padding: 22, paddingTop: 54, paddingBottom: 100 },
   title: { color: '#171827', fontSize: 30, fontWeight: '800', marginBottom: 18 },
-  profile: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 22, padding: 16, marginBottom: 22 },
+  profile: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 24, padding: 16, marginBottom: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)', shadowColor: '#6977B8', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   avatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#7C8CF8', alignItems: 'center', justifyContent: 'center', marginRight: 13 },
   avatarText: { color: '#FFF', fontSize: 20, fontWeight: '800' },
   profileName: { color: '#272938', fontSize: 17, fontWeight: '800' },
@@ -171,4 +191,9 @@ const styles = StyleSheet.create({
   themeText: { color: '#737A99', fontWeight: '700', textTransform: 'capitalize' },
   themeTextActive: { color: '#FFF' },
   syncStatus: { color: '#5368DB', textAlign: 'center', marginBottom: 8 },
+  voiceRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 16, padding: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)' },
+  voiceRowActive: { borderColor: '#7C8CF8', backgroundColor: '#EEF1FF' },
+  voiceName: { color: '#272938', fontWeight: '800' },
+  voiceMeta: { color: '#858AA1', marginTop: 3 },
+  previewText: { color: '#5368DB', fontWeight: '800' },
 });

@@ -10,6 +10,7 @@ import { getPendingOutbox, getPendingOutboxCount, markOutboxProcessed } from '@/
 import { nextOccurrence } from '@/src/services/recurrence';
 import { isWithinQuietHours, reconcileMissedReminder } from '@/src/services/policies';
 import { reconcileScheduledNotifications } from '@/src/services/scheduler';
+import { getPreferences } from '@/src/services/preferences';
 
 type ReminderStore = {
   reminders: Reminder[];
@@ -25,6 +26,7 @@ type ReminderStore = {
   deleteAll: () => Promise<void>;
   pendingSyncCount: number;
   lastSyncAt: string | null;
+  isSpeaking: boolean;
 };
 
 const ReminderContext = createContext<ReminderStore | null>(null);
@@ -33,6 +35,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   useEffect(() => {
     initDatabase();
@@ -56,6 +59,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     reminders,
     pendingSyncCount,
     lastSyncAt,
+    isSpeaking,
     addReminder(reminder) {
       const next: Reminder = {
         ...reminder,
@@ -145,9 +149,19 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       reconcileScheduledNotifications(getReminders()).catch(() => undefined);
       setPendingSyncCount(getPendingOutboxCount());
     },
-    speak(text) {
+    async speak(text) {
       Speech.stop();
-      Speech.speak(text, { language: 'en-US', pitch: 1, rate: 0.95 });
+      setIsSpeaking(true);
+      const preferences = await getPreferences();
+      Speech.speak(text, {
+        language: 'en-US',
+        voice: preferences.voiceId ?? undefined,
+        pitch: 1,
+        rate: 0.95,
+        onDone: () => setIsSpeaking(false),
+        onStopped: () => setIsSpeaking(false),
+        onError: () => setIsSpeaking(false),
+      });
     },
     updateReminder(reminder) {
       saveReminder(reminder);
@@ -206,7 +220,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       setReminders([]);
       setPendingSyncCount(getPendingOutboxCount());
     },
-  }), [reminders, pendingSyncCount, lastSyncAt]);
+  }), [reminders, pendingSyncCount, lastSyncAt, isSpeaking]);
 
   return <ReminderContext.Provider value={value}>{children}</ReminderContext.Provider>;
 }

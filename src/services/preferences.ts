@@ -13,6 +13,7 @@ export type Preferences = {
   quietHoursStart: string;
   quietHoursEnd: string;
   offlineOnly: boolean;
+  voiceId: string | null;
 };
 
 const KEY = 'remora.preferences';
@@ -26,6 +27,7 @@ export const defaultPreferences: Preferences = {
   quietHoursStart: '22:00',
   quietHoursEnd: '07:00',
   offlineOnly: true,
+  voiceId: null,
 };
 
 export async function getPreferences(): Promise<Preferences> {

@@ -3,9 +3,11 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { useReminders } from '@/src/services/store';
 import { useEffect, useState } from 'react';
 import { getPreferences, CompanionIdentity } from '@/src/services/preferences';
+import { BrandMark } from '@/src/components/BrandMark';
+import { VoiceVisualizer } from '@/src/components/VoiceVisualizer';
 
 export default function HomeScreen() {
-  const { reminders, speak } = useReminders();
+  const { reminders, speak, isSpeaking } = useReminders();
   const [companion, setCompanion] = useState<CompanionIdentity>('REMORA');
   useEffect(() => {
     getPreferences().then((preferences) => setCompanion(preferences.companion));
@@ -20,7 +22,7 @@ export default function HomeScreen() {
           <Text style={styles.kicker}>GOOD MORNING</Text>
           <Text style={styles.title}>What matters next?</Text>
         </View>
-        <View style={styles.orb}><Text style={styles.orbText}>{companion[0]}</Text></View>
+        <BrandMark size={54} identity={companion} active={isSpeaking} />
       </View>
 
       {next ? (
@@ -28,9 +30,12 @@ export default function HomeScreen() {
           <Text style={styles.heroLabel}>NEXT REMINDER</Text>
           <Text style={styles.heroTitle}>{next.title}</Text>
           <Text style={styles.heroTime}>{new Date(next.scheduledAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</Text>
-          <TouchableOpacity style={styles.speakButton} onPress={() => speak(next.spokenText)}>
-            <Text style={styles.speakText}>Hear reminder</Text>
-          </TouchableOpacity>
+          <View style={styles.voiceRow}>
+            <TouchableOpacity style={styles.speakButton} onPress={() => speak(next.spokenText)}>
+              <Text style={styles.speakText}>{isSpeaking ? 'Speaking' : 'Hear reminder'}</Text>
+            </TouchableOpacity>
+            <VoiceVisualizer active={isSpeaking} />
+          </View>
         </View>
       ) : (
         <View style={styles.hero}>
@@ -77,14 +82,14 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F5F7FF' },
+  page: { flex: 1, backgroundColor: '#EEF1FF' },
   content: { padding: 22, paddingTop: 54, paddingBottom: 100 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 },
   kicker: { color: '#737A99', fontSize: 12, fontWeight: '700', letterSpacing: 1.2 },
   title: { color: '#171827', fontSize: 28, fontWeight: '800', marginTop: 5 },
   orb: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#7C8CF8', alignItems: 'center', justifyContent: 'center' },
   orbText: { color: '#FFF', fontSize: 20, fontWeight: '800' },
-  hero: { borderRadius: 28, backgroundColor: '#FFFFFF', padding: 24, borderWidth: 1, borderColor: '#EBEEFA', marginBottom: 26 },
+  hero: { borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.88)', padding: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)', marginBottom: 26, shadowColor: '#6977B8', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
   heroLabel: { color: '#7C8CF8', fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
   heroTitle: { color: '#171827', fontSize: 24, fontWeight: '800', marginTop: 12 },
   heroTime: { color: '#737A99', fontSize: 16, marginTop: 6 },
@@ -94,6 +99,7 @@ const styles = StyleSheet.create({
   briefingAction: { color: '#5368DB', fontWeight: '800' },
   speakButton: { alignSelf: 'flex-start', marginTop: 18, backgroundColor: '#EEF1FF', borderRadius: 18, paddingHorizontal: 15, paddingVertical: 10 },
   speakText: { color: '#5368DB', fontWeight: '700' },
+  voiceRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   sectionTitle: { color: '#171827', fontSize: 20, fontWeight: '800' },
   count: { color: '#737A99', fontSize: 13 },

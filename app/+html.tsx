@@ -30,7 +30,8 @@ export default function Root({ children }: { children: ReactNode }) {
 
 const responsiveBackground = `
 body {
-  background-color: #fff;
+  background: radial-gradient(circle at 50% -10%, #dfe4ff 0, #eef1ff 42%, #f7f8ff 100%);
+  background-color: #eef1ff;
 }
 @media (prefers-color-scheme: dark) {
   body {

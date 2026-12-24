@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { savePreferences, CompanionIdentity, Preferences, defaultPreferences } from '@/src/services/preferences';
 import { useReminders } from '@/src/services/store';
+import { BrandMark } from '@/src/components/BrandMark';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useEffect } from 'react';
 
 const identities: CompanionIdentity[] = ['REMORA', 'VOXA', 'SAYRA', 'SKYTIME'];
 
@@ -10,6 +13,15 @@ export default function OnboardingScreen() {
   const { speak } = useReminders();
   const [step, setStep] = useState(0);
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
+  const intro = useSharedValue(0);
+  const introStyle = useAnimatedStyle(() => ({
+    opacity: intro.value,
+    transform: [{ translateY: 18 * (1 - intro.value) }],
+  }));
+
+  useEffect(() => {
+    intro.value = withTiming(1, { duration: 700 });
+  }, [intro]);
 
   async function finish() {
     await savePreferences({ ...preferences, onboardingComplete: true });
@@ -18,10 +30,11 @@ export default function OnboardingScreen() {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+      <Animated.View style={introStyle}>
       <View style={styles.progress}><View style={[styles.progressFill, { width: `${(step + 1) * 33.33}%` }]} /></View>
       {step === 0 && (
         <>
-          <View style={styles.orb}><Text style={styles.orbText}>R</Text></View>
+          <BrandMark size={92} identity={preferences.companion} active />
           <Text style={styles.title}>Meet your companion</Text>
           <Text style={styles.subtitle}>Choose an identity for gentle, useful reminders.</Text>
           <View style={styles.grid}>
@@ -59,12 +72,13 @@ export default function OnboardingScreen() {
         <Text style={styles.primaryText}>{step < 2 ? 'Continue' : 'Start using REMORA'}</Text>
       </TouchableOpacity>
       {step > 0 && <TouchableOpacity style={styles.secondary} onPress={() => setStep(step - 1)}><Text style={styles.secondaryText}>Back</Text></TouchableOpacity>}
+      </Animated.View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F5F7FF' },
+  page: { flex: 1, backgroundColor: '#EEF1FF' },
   content: { padding: 24, paddingTop: 70, minHeight: '100%' },
   progress: { height: 5, borderRadius: 3, backgroundColor: '#E5E8F3', marginBottom: 44, overflow: 'hidden' },
   progressFill: { height: 5, backgroundColor: '#7C8CF8', borderRadius: 3 },

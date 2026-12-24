@@ -150,18 +150,18 @@ export default function CreateScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F5F7FF' },
+  page: { flex: 1, backgroundColor: '#EEF1FF' },
   content: { padding: 22, paddingTop: 54, paddingBottom: 100 },
   back: { color: '#5368DB', fontSize: 16, fontWeight: '700', marginBottom: 12 },
   title: { color: '#171827', fontSize: 30, fontWeight: '800', marginBottom: 22 },
   label: { color: '#858AA1', fontSize: 13, fontWeight: '700', marginBottom: 8 },
-  input: { minHeight: 110, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E5E8F3', padding: 16, color: '#272938', fontSize: 18, textAlignVertical: 'top' },
+  input: { minHeight: 110, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)', padding: 18, color: '#272938', fontSize: 18, textAlignVertical: 'top', shadowColor: '#6977B8', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   voiceButton: { alignItems: 'center', borderRadius: 16, borderWidth: 1, borderColor: '#DDE2F5', backgroundColor: '#EEF1FF', marginTop: 10, paddingVertical: 13 },
   voiceButtonActive: { backgroundColor: '#FFECEF', borderColor: '#F3C8D0' },
   voiceText: { color: '#5368DB', fontWeight: '800' },
   parseButton: { backgroundColor: '#171827', borderRadius: 18, alignItems: 'center', paddingVertical: 16, marginTop: 12 },
   parseText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
-  preview: { backgroundColor: '#FFF', borderRadius: 24, padding: 18, marginTop: 18, borderWidth: 1, borderColor: '#E5E8F3' },
+  preview: { backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 28, padding: 20, marginTop: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)', shadowColor: '#6977B8', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
   previewLabel: { color: '#7C8CF8', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   titleInput: { color: '#272938', fontSize: 22, fontWeight: '800', marginTop: 10, borderBottomWidth: 1, borderBottomColor: '#EEF0F7', paddingBottom: 8 },
   previewMeta: { color: '#737A99', marginTop: 10 },
