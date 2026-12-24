@@ -14,7 +14,6 @@ export default function TabLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: () => null }} />
       <Tabs.Screen name="reminders" options={{ title: 'Reminders', tabBarIcon: () => null }} />
-      <Tabs.Screen name="create" options={{ title: 'Create', href: '/create', tabBarIcon: () => null }} />
       <Tabs.Screen name="two" options={{ title: 'History', tabBarIcon: () => null }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: () => null }} />
     </Tabs>

@@ -42,6 +42,14 @@ Physical-device testing is still required for notification permissions, exact al
 - Web production export succeeds.
 - Native Android Gradle configuration resolves Expo modules, but full compilation requires network access to Maven repositories.
 
+## Latest browser verification
+
+- Onboarding completes.
+- A natural-language reminder can be reviewed and saved.
+- The saved reminder appears on Home.
+- Reload preserves the reminder in browser local storage.
+- Web uses a single-page build for Expo Router hydration.
+
 ## Supabase setup
 
 1. Copy `.env.example` to `.env`.

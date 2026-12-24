@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ParsedReminder } from '@/src/domain/types';
 import { parseReminderInput } from '@/src/services/parser';
@@ -10,8 +10,14 @@ const recurrences: Array<ParsedReminder['recurrence']> = ['once', 'daily', 'week
 
 export default function CreateScreen() {
   const { addReminder } = useReminders();
-  const [input, setInput] = useState('');
-  const [draft, setDraft] = useState<ParsedReminder | null>(null);
+  const params = useLocalSearchParams<{ draft?: string }>();
+  const initialDraft = typeof params.draft === 'string' && params.draft.trim()
+    ? params.draft.trim()
+    : '';
+  const [input, setInput] = useState(initialDraft);
+  const [draft, setDraft] = useState<ParsedReminder | null>(
+    initialDraft ? parseReminderInput(initialDraft) : null,
+  );
   const [delivery, setDelivery] = useState<'speak' | 'notification' | 'visual'>('speak');
   const [listening, setListening] = useState(false);
 
@@ -21,6 +27,13 @@ export default function CreateScreen() {
   });
   useSpeechRecognitionEvent('end', () => setListening(false));
   useSpeechRecognitionEvent('error', () => setListening(false));
+
+  useEffect(() => {
+    if (typeof params.draft === 'string' && params.draft.trim()) {
+      setInput(params.draft);
+      setDraft(parseReminderInput(params.draft));
+    }
+  }, [params.draft]);
 
   async function listen() {
     const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
@@ -64,29 +77,40 @@ export default function CreateScreen() {
       <TouchableOpacity onPress={() => router.back()}><Text style={styles.back}>‹  Back</Text></TouchableOpacity>
       <Text style={styles.title}>Create reminder</Text>
       <Text style={styles.label}>Type naturally</Text>
-      <TextInput
-        value={input}
-        onChangeText={(value) => { setInput(value); setDraft(null); }}
-        placeholder="Remind me to call Mum tomorrow at 6 PM"
-        placeholderTextColor="#A1A5B8"
-        multiline
-        style={styles.input}
-      />
+      {Platform.OS === 'web' ? (
+        <>
+          <textarea
+            name="draft"
+            value={input}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setDraft(null);
+            }}
+            placeholder="Remind me to call Mum tomorrow at 6 PM"
+            style={{ width: '100%', minHeight: 110, boxSizing: 'border-box', backgroundColor: '#FFFFFF', borderRadius: 18, border: '1px solid #E5E8F3', padding: 16, color: '#272938', fontSize: 18, resize: 'vertical' }}
+          />
+          <button type="button" onClick={prepare} style={{ width: '100%', backgroundColor: '#171827', color: '#FFFFFF', border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 12 }}>
+            Review schedule
+          </button>
+        </>
+      ) : (
+        <>
+          <TextInput
+            value={input}
+            onChangeText={(value) => { setInput(value); setDraft(null); }}
+            placeholder="Remind me to call Mum tomorrow at 6 PM"
+            placeholderTextColor="#A1A5B8"
+            multiline
+            style={styles.input}
+          />
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.parseButton, pressed && styles.pressed]} onPress={prepare}>
+            <Text style={styles.parseText}>Review schedule</Text>
+          </Pressable>
+        </>
+      )}
       <TouchableOpacity style={[styles.voiceButton, listening && styles.voiceButtonActive]} onPress={() => listening ? ExpoSpeechRecognitionModule.abort() : listen()}>
         <Text style={styles.voiceText}>{listening ? 'Listening… Tap to stop' : '🎙  Speak reminder'}</Text>
       </TouchableOpacity>
-      {Platform.OS === 'web' ? (
-        <button
-          type="button"
-          onClick={prepare}
-          style={{ width: '100%', backgroundColor: '#171827', color: '#FFFFFF', border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 12 }}>
-          Review schedule
-        </button>
-      ) : (
-        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.parseButton, pressed && styles.pressed]} onPress={prepare}>
-          <Text style={styles.parseText}>Review schedule</Text>
-        </Pressable>
-      )}
 
       {draft && (
         <View style={styles.preview}>
@@ -110,9 +134,15 @@ export default function CreateScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]} onPress={save}>
-            <Text style={styles.saveText}>Save reminder</Text>
-          </Pressable>
+          {Platform.OS === 'web' ? (
+            <button type="button" onClick={save} style={{ width: '100%', backgroundColor: '#6D7FF7', color: '#FFFFFF', border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 20 }}>
+              Save reminder
+            </button>
+          ) : (
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]} onPress={save}>
+              <Text style={styles.saveText}>Save reminder</Text>
+            </Pressable>
+          )}
         </View>
       )}
     </ScrollView>
