@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ParsedReminder } from '@/src/domain/types';
 import { parseReminderInput } from '@/src/services/parser';
 import { useReminders } from '@/src/services/store';
@@ -36,8 +36,14 @@ export default function CreateScreen() {
   }
 
   function prepare() {
-    if (!input.trim()) return;
-    setDraft(parseReminderInput(input));
+    const liveInput =
+      typeof document !== 'undefined'
+        ? (document.querySelector('textarea') as HTMLTextAreaElement | null)?.value
+        : undefined;
+    const text = liveInput?.trim() || input.trim();
+    if (!text) return;
+    setInput(text);
+    setDraft(parseReminderInput(text));
   }
 
   function save() {
@@ -69,9 +75,18 @@ export default function CreateScreen() {
       <TouchableOpacity style={[styles.voiceButton, listening && styles.voiceButtonActive]} onPress={() => listening ? ExpoSpeechRecognitionModule.abort() : listen()}>
         <Text style={styles.voiceText}>{listening ? 'Listening… Tap to stop' : '🎙  Speak reminder'}</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={styles.parseButton} onPress={prepare}>
-        <Text style={styles.parseText}>Review schedule</Text>
-      </TouchableOpacity>
+      {Platform.OS === 'web' ? (
+        <button
+          type="button"
+          onClick={prepare}
+          style={{ width: '100%', backgroundColor: '#171827', color: '#FFFFFF', border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 12 }}>
+          Review schedule
+        </button>
+      ) : (
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.parseButton, pressed && styles.pressed]} onPress={prepare}>
+          <Text style={styles.parseText}>Review schedule</Text>
+        </Pressable>
+      )}
 
       {draft && (
         <View style={styles.preview}>
@@ -95,9 +110,9 @@ export default function CreateScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          <TouchableOpacity style={styles.saveButton} onPress={save}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]} onPress={save}>
             <Text style={styles.saveText}>Save reminder</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       )}
     </ScrollView>
@@ -132,4 +147,5 @@ const styles = StyleSheet.create({
   deliveryActive: { backgroundColor: '#171827' },
   saveButton: { backgroundColor: '#6D7FF7', borderRadius: 18, alignItems: 'center', paddingVertical: 16, marginTop: 20 },
   saveText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+  pressed: { opacity: 0.75 },
 });
