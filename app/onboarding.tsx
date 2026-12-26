@@ -4,43 +4,33 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { savePreferences, CompanionIdentity, Preferences, defaultPreferences } from '@/src/services/preferences';
 import { useReminders } from '@/src/services/store';
 import { BrandMark } from '@/src/components/BrandMark';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useEffect } from 'react';
+import { useAppTheme } from '@/src/services/appTheme';
 
 const identities: CompanionIdentity[] = ['REMORA', 'VOXA', 'SAYRA', 'SKYTIME'];
 
 export default function OnboardingScreen() {
   const { speak } = useReminders();
+  const { colors } = useAppTheme();
   const [step, setStep] = useState(0);
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
-  const intro = useSharedValue(0);
-  const introStyle = useAnimatedStyle(() => ({
-    opacity: intro.value,
-    transform: [{ translateY: 18 * (1 - intro.value) }],
-  }));
-
-  useEffect(() => {
-    intro.value = withTiming(1, { duration: 700 });
-  }, [intro]);
-
   async function finish() {
     await savePreferences({ ...preferences, onboardingComplete: true });
     router.replace('/(tabs)');
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <Animated.View style={introStyle}>
-      <View style={styles.progress}><View style={[styles.progressFill, { width: `${(step + 1) * 33.33}%` }]} /></View>
+    <ScrollView style={[styles.page, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <View>
+      <View style={[styles.progress, { backgroundColor: colors.separator }]}><View style={[styles.progressFill, { backgroundColor: colors.accent, width: `${(step + 1) * 33.33}%` }]} /></View>
       {step === 0 && (
         <>
           <BrandMark size={92} identity={preferences.companion} active />
-          <Text style={styles.title}>Meet your companion</Text>
-          <Text style={styles.subtitle}>Choose an identity for gentle, useful reminders.</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Meet your companion</Text>
+          <Text style={[styles.subtitle, { color: colors.muted }]}>Choose an identity for gentle, useful reminders.</Text>
           <View style={styles.grid}>
             {identities.map((identity) => (
-              <TouchableOpacity key={identity} onPress={() => setPreferences({ ...preferences, companion: identity })} style={[styles.choice, preferences.companion === identity && styles.choiceActive]}>
-                <Text style={[styles.choiceText, preferences.companion === identity && styles.choiceTextActive]}>{identity}</Text>
+              <TouchableOpacity key={identity} onPress={() => setPreferences({ ...preferences, companion: identity })} style={[styles.choice, { backgroundColor: preferences.companion === identity ? colors.primary : colors.surfaceSolid, borderColor: preferences.companion === identity ? colors.primary : colors.border }]}>
+                <Text style={[styles.choiceText, { color: preferences.companion === identity ? colors.primaryText : colors.muted }]}>{identity}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -48,31 +38,31 @@ export default function OnboardingScreen() {
       )}
       {step === 1 && (
         <>
-          <Text style={styles.title}>Choose a voice style</Text>
-          <Text style={styles.subtitle}>You can change this later. Previewing uses voices installed on this device.</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Choose a voice style</Text>
+          <Text style={[styles.subtitle, { color: colors.muted }]}>You can change this later. Previewing uses voices installed on this device.</Text>
           {(['friendly', 'concise', 'neutral', 'professional'] as const).map((style) => (
-            <TouchableOpacity key={style} onPress={() => setPreferences({ ...preferences, speakingStyle: style })} style={[styles.row, preferences.speakingStyle === style && styles.rowActive]}>
-              <Text style={styles.rowText}>{style}</Text>
-              <TouchableOpacity onPress={() => speak(`This is a ${style} reminder from ${preferences.companion}.`)}><Text style={styles.preview}>Preview</Text></TouchableOpacity>
+            <TouchableOpacity key={style} onPress={() => setPreferences({ ...preferences, speakingStyle: style })} style={[styles.row, { backgroundColor: colors.surfaceSolid, borderColor: preferences.speakingStyle === style ? colors.accent : colors.border }]}>
+              <Text style={[styles.rowText, { color: colors.textStrong }]}>{style}</Text>
+              <TouchableOpacity onPress={() => speak(`This is a ${style} reminder from ${preferences.companion}.`)}><Text style={[styles.preview, { color: colors.accent }]}>Preview</Text></TouchableOpacity>
             </TouchableOpacity>
           ))}
         </>
       )}
       {step === 2 && (
         <>
-          <Text style={styles.title}>A calm first setup</Text>
-          <Text style={styles.subtitle}>REMORA keeps reminders on this device. Notifications are requested only for reminder delivery. Voice listening starts only when you explicitly activate it.</Text>
-          <View style={styles.notice}>
-            <Text style={styles.noticeTitle}>Background voice has limits</Text>
-            <Text style={styles.noticeText}>iOS and Android may restrict speech when the app is closed. A notification will remain the reliable fallback.</Text>
+          <Text style={[styles.title, { color: colors.text }]}>A calm first setup</Text>
+          <Text style={[styles.subtitle, { color: colors.muted }]}>REMORA keeps reminders on this device. Notifications are requested only for reminder delivery. Voice listening starts only when you explicitly activate it.</Text>
+          <View style={[styles.notice, { backgroundColor: colors.surfaceMuted }]}>
+            <Text style={[styles.noticeTitle, { color: colors.accent }]}>Background voice has limits</Text>
+            <Text style={[styles.noticeText, { color: colors.muted }]}>iOS and Android may restrict speech when the app is closed. A notification will remain the reliable fallback.</Text>
           </View>
         </>
       )}
-      <TouchableOpacity style={styles.primary} onPress={() => step < 2 ? setStep(step + 1) : finish()}>
-        <Text style={styles.primaryText}>{step < 2 ? 'Continue' : 'Start using REMORA'}</Text>
+      <TouchableOpacity style={[styles.primary, { backgroundColor: colors.primary }]} onPress={() => step < 2 ? setStep(step + 1) : finish()}>
+        <Text style={[styles.primaryText, { color: colors.primaryText }]}>{step < 2 ? 'Continue' : 'Start using REMORA'}</Text>
       </TouchableOpacity>
-      {step > 0 && <TouchableOpacity style={styles.secondary} onPress={() => setStep(step - 1)}><Text style={styles.secondaryText}>Back</Text></TouchableOpacity>}
-      </Animated.View>
+      {step > 0 && <TouchableOpacity style={styles.secondary} onPress={() => setStep(step - 1)}><Text style={[styles.secondaryText, { color: colors.muted }]}>Back</Text></TouchableOpacity>}
+      </View>
     </ScrollView>
   );
 }

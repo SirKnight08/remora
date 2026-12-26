@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "remora/apphub-release.schema.json",
+  "title": "REMORA AppHub Release Metadata",
+  "type": "object",
+  "required": [
+    "name",
+    "slug",
+    "description",
+    "version",
+    "supportedPlatforms",
+    "knownLimitations"
+  ],
+  "properties": {
+    "name": { "type": "string" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "description": { "type": "string" },
+    "version": { "type": "string" },
+    "icon": { "type": ["string", "null"] },
+    "screenshots": { "type": "array", "items": { "type": "string" } },
+    "supportedPlatforms": {
+      "type": "array",
+      "items": { "enum": ["web", "android", "ios"] }
+    },
+    "minimumPlatforms": { "type": "object" },
+    "web": {
+      "type": "object",
+      "properties": {
+        "url": { "type": ["string", "null"], "format": "uri" },
+        "installation": { "type": "string" }
+      }
+    },
+    "android": {
+      "type": "object",
+      "properties": {
+        "artifact": { "type": ["string", "null"] },
+        "downloadUrl": { "type": ["string", "null"] },
+        "packageId": { "type": "string" }
+      }
+    },
+    "ios": {
+      "type": "object",
+      "properties": {
+        "testFlightUrl": { "type": ["string", "null"], "format": "uri" },
+        "bundleId": { "type": "string" }
+      }
+    },
+    "knownLimitations": { "type": "array", "items": { "type": "string" } },
+    "credentialsRequired": { "type": "array", "items": { "type": "string" } }
+  }
+}

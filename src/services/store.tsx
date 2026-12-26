@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import * as Speech from 'expo-speech';
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Reminder } from '@/src/domain/types';
 import { deleteAllReminders, deleteReminder, getReminders, initDatabase, saveReminder, updateReminderStatus } from '@/src/storage/database';
 import { createId } from '@/src/utils/id';
@@ -20,6 +20,7 @@ type ReminderStore = {
   moveReminderTomorrow: (id: string) => void;
   deleteReminder: (id: string) => void;
   speak: (text: string) => void;
+  stopSpeaking: () => void;
   updateReminder: (reminder: Reminder) => void;
   sync: () => Promise<{ synced: number; failed: number }>;
   exportData: () => Promise<string>;
@@ -27,6 +28,9 @@ type ReminderStore = {
   pendingSyncCount: number;
   lastSyncAt: string | null;
   isSpeaking: boolean;
+  speechText: string | null;
+  speechProgress: number;
+  speechError: string | null;
 };
 
 const ReminderContext = createContext<ReminderStore | null>(null);
@@ -36,13 +40,19 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speechText, setSpeechText] = useState<string | null>(null);
+  const [speechProgress, setSpeechProgress] = useState(0);
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  const speechSequence = useRef(0);
 
   useEffect(() => {
     initDatabase();
     const stored = getReminders().map((reminder) => reconcileMissedReminder(reminder));
     stored.forEach((reminder) => saveReminder(reminder));
-    setReminders(stored);
-    setPendingSyncCount(getPendingOutboxCount());
+    queueMicrotask(() => {
+      setReminders(stored);
+      setPendingSyncCount(getPendingOutboxCount());
+    });
     reconcileScheduledNotifications(stored).catch(() => undefined);
     Notifications.requestPermissionsAsync().catch(() => undefined);
     Notifications.setNotificationHandler({
@@ -60,6 +70,9 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
     pendingSyncCount,
     lastSyncAt,
     isSpeaking,
+    speechText,
+    speechProgress,
+    speechError,
     addReminder(reminder) {
       const next: Reminder = {
         ...reminder,
@@ -112,7 +125,6 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     },
     snoozeReminder(id, minutes = 10) {
-      updateReminderStatus(id, 'snoozed');
       const reminder = reminders.find((item) => item.id === id);
       if (reminder) {
         saveReminder({
@@ -150,18 +162,55 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       setPendingSyncCount(getPendingOutboxCount());
     },
     async speak(text) {
+      const sequence = ++speechSequence.current;
       Speech.stop();
+      setSpeechText(text);
+      setSpeechProgress(0);
+      setSpeechError(null);
       setIsSpeaking(true);
-      const preferences = await getPreferences();
+      let preferences;
+      try {
+        preferences = await getPreferences();
+      } catch (error) {
+        if (sequence === speechSequence.current) {
+          setIsSpeaking(false);
+          setSpeechError(error instanceof Error ? error.message : 'Speech settings could not be loaded.');
+        }
+        return;
+      }
+      if (sequence !== speechSequence.current) return;
       Speech.speak(text, {
         language: 'en-US',
         voice: preferences.voiceId ?? undefined,
         pitch: 1,
         rate: 0.95,
-        onDone: () => setIsSpeaking(false),
-        onStopped: () => setIsSpeaking(false),
-        onError: () => setIsSpeaking(false),
+        onBoundary: ({ charIndex, charLength }: { charIndex: number; charLength: number }) => {
+          if (sequence === speechSequence.current) {
+            setSpeechProgress(Math.min(100, Math.round(((charIndex + charLength) / Math.max(text.length, 1)) * 100)));
+          }
+        },
+        onDone: () => {
+          if (sequence === speechSequence.current) {
+            setSpeechProgress(100);
+            setIsSpeaking(false);
+          }
+        },
+        onStopped: () => {
+          if (sequence === speechSequence.current) setIsSpeaking(false);
+        },
+        onError: (error) => {
+          if (sequence === speechSequence.current) {
+            setIsSpeaking(false);
+            setSpeechError(error.message);
+          }
+        },
       });
+    },
+    stopSpeaking() {
+      speechSequence.current += 1;
+      Speech.stop();
+      setIsSpeaking(false);
+      setSpeechError(null);
     },
     updateReminder(reminder) {
       saveReminder(reminder);
@@ -220,7 +269,7 @@ export function ReminderProvider({ children }: { children: React.ReactNode }) {
       setReminders([]);
       setPendingSyncCount(getPendingOutboxCount());
     },
-  }), [reminders, pendingSyncCount, lastSyncAt, isSpeaking]);
+  }), [reminders, pendingSyncCount, lastSyncAt, isSpeaking, speechText, speechProgress, speechError]);
 
   return <ReminderContext.Provider value={value}>{children}</ReminderContext.Provider>;
 }

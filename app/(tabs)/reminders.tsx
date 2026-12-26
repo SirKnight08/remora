@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useReminders } from '@/src/services/store';
 import { Link } from 'expo-router';
+import { useAppTheme } from '@/src/services/appTheme';
 
 const filters = ['Today', 'Upcoming', 'Recurring', 'Completed', 'Missed'];
 
 export default function RemindersScreen() {
   const [filter, setFilter] = useState('Upcoming');
   const [query, setQuery] = useState('');
+  const { colors } = useAppTheme();
   const { reminders, completeReminder, snoozeReminder, moveReminderTomorrow, deleteReminder, speak } = useReminders();
 
   const visible = reminders.filter((item) => {
@@ -16,16 +18,16 @@ export default function RemindersScreen() {
     if (filter === 'Missed') return item.status === 'auto_handled';
     if (filter === 'Recurring') return item.recurrence !== 'once';
     if (filter === 'Today') return new Date(item.scheduledAt).toDateString() === new Date().toDateString();
-    return item.status === 'scheduled';
+    return item.status === 'scheduled' || item.status === 'snoozed';
   });
 
   return (
-    <View style={styles.page}>
-      <Text style={styles.title}>Reminders</Text>
+    <View style={[styles.page, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.text }]}>Reminders</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
         {filters.map((item) => (
-          <TouchableOpacity key={item} onPress={() => setFilter(item)} style={[styles.filter, filter === item && styles.filterActive]}>
-            <Text style={[styles.filterText, filter === item && styles.filterTextActive]}>{item}</Text>
+          <TouchableOpacity key={item} onPress={() => setFilter(item)} style={[styles.filter, { backgroundColor: filter === item ? colors.primary : colors.surfaceMuted }]}>
+            <Text style={[styles.filterText, { color: filter === item ? colors.primaryText : colors.muted }]}>{item}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -33,26 +35,26 @@ export default function RemindersScreen() {
         value={query}
         onChangeText={setQuery}
         placeholder="Search reminders"
-        placeholderTextColor="#A1A5B8"
-        style={styles.search}
+        placeholderTextColor={colors.subtle}
+        style={[styles.search, { backgroundColor: colors.surfaceSolid, borderColor: colors.border, color: colors.textStrong }]}
       />
       <ScrollView contentContainerStyle={styles.list}>
         {visible.length === 0 ? (
-          <View style={styles.empty}><Text style={styles.emptyTitle}>Nothing here</Text><Text style={styles.emptyText}>Your reminders will appear as you add them.</Text></View>
+          <View style={styles.empty}><Text style={[styles.emptyTitle, { color: colors.textStrong }]}>Nothing here</Text><Text style={[styles.emptyText, { color: colors.muted }]}>Your reminders will appear as you add them.</Text></View>
         ) : visible.map((item) => (
-          <View key={item.id} style={styles.card}>
+          <View key={item.id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Link href={{ pathname: '/edit/[id]', params: { id: item.id } } as any} asChild>
               <TouchableOpacity onPress={() => speak(item.spokenText)}>
-                <Text style={styles.cardTitle}>{item.title}</Text>
-                <Text style={styles.cardMeta}>{new Date(item.scheduledAt).toLocaleString()} · {item.recurrence}</Text>
+                <Text style={[styles.cardTitle, { color: colors.textStrong }]}>{item.title}</Text>
+                <Text style={[styles.cardMeta, { color: colors.subtle }]}>{new Date(item.scheduledAt).toLocaleString()} · {item.recurrence}</Text>
               </TouchableOpacity>
             </Link>
-            {item.status === 'scheduled' && (
+            {(item.status === 'scheduled' || item.status === 'snoozed') && (
               <View style={styles.actions}>
-                <TouchableOpacity onPress={() => snoozeReminder(item.id)} style={styles.action}><Text style={styles.actionText}>Snooze</Text></TouchableOpacity>
-                <TouchableOpacity onPress={() => moveReminderTomorrow(item.id)} style={styles.action}><Text style={styles.actionText}>Tomorrow</Text></TouchableOpacity>
-                <TouchableOpacity onPress={() => completeReminder(item.id)} style={[styles.action, styles.done]}><Text style={styles.doneText}>Done</Text></TouchableOpacity>
-                <TouchableOpacity onPress={() => deleteReminder(item.id)} style={styles.iconAction}><Text style={styles.actionText}>Delete</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => snoozeReminder(item.id)} style={[styles.action, { backgroundColor: colors.accentSoft }]}><Text style={[styles.actionText, { color: colors.accent }]}>Snooze</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => moveReminderTomorrow(item.id)} style={[styles.action, { backgroundColor: colors.accentSoft }]}><Text style={[styles.actionText, { color: colors.accent }]}>Tomorrow</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => completeReminder(item.id)} style={[styles.action, { backgroundColor: colors.primary }]}><Text style={[styles.doneText, { color: colors.primaryText }]}>Done</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => deleteReminder(item.id)} style={styles.iconAction}><Text style={[styles.actionText, { color: colors.accent }]}>Delete</Text></TouchableOpacity>
               </View>
             )}
           </View>

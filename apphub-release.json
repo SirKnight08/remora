@@ -1,0 +1,53 @@
+{
+  "$schema": "./docs/apphub-release.schema.json",
+  "name": "REMORA",
+  "slug": "remora",
+  "description": "A voice-first, offline-first personal reminder companion for Android, iOS, and web.",
+  "version": "1.0.0",
+  "versionHistory": [
+    {
+      "version": "1.0.0",
+      "releaseNotes": "Initial REMORA release package for verification and AppHub registration."
+    }
+  ],
+  "icon": "./assets/images/icon.png",
+  "screenshots": [],
+  "supportedPlatforms": [
+    "web",
+    "android",
+    "ios"
+  ],
+  "minimumPlatforms": {
+    "web": "Modern browser with JavaScript",
+    "android": "To be verified with a development build",
+    "ios": "To be verified with a development build"
+  },
+  "web": {
+    "url": null,
+    "installation": "Open a deployed web build in a modern browser."
+  },
+  "android": {
+    "artifact": null,
+    "downloadUrl": null,
+    "packageId": "com.skytech08088.remora"
+  },
+  "ios": {
+    "testFlightUrl": null,
+    "bundleId": "com.skytech08088.remora"
+  },
+  "knownLimitations": [
+    "Background voice playback is not guaranteed when the app is suspended or terminated.",
+    "PWA installation and offline caching require a verified web deployment.",
+    "Native Android and iOS release artifacts are not yet built.",
+    "Cloud synchronization is upload-only and conflict resolution is not implemented.",
+    "Speech recognition availability depends on the platform and physical-device support."
+  ],
+  "credentialsRequired": [
+    "EXPO_PUBLIC_SUPABASE_URL",
+    "EXPO_PUBLIC_SUPABASE_ANON_KEY",
+    "Android signing credentials for a release build",
+    "Apple signing credentials and provisioning for TestFlight"
+  ],
+  "publisher": "SkyTech",
+  "repository": "SirKnight08/remora"
+}

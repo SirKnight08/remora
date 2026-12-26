@@ -2,13 +2,14 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/components/useColorScheme';
 import { ReminderProvider } from '@/src/services/store';
 import { getPreferences } from '@/src/services/preferences';
-import { useState } from 'react';
 import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as Speech from 'expo-speech';
+import { SpeechCaption } from '@/src/components/SpeechCaption';
+import { AppThemeProvider, useAppTheme } from '@/src/services/appTheme';
+import { View } from 'react-native';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -21,16 +22,18 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
-  return <RootLayoutNav />;
+  return (
+    <AppThemeProvider>
+      <RootLayoutNav />
+    </AppThemeProvider>
+  );
 }
 
 function RootLayoutNav() {
-  const systemColorScheme = useColorScheme();
-  const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>('system');
+  const { colorScheme, colors } = useAppTheme();
 
   useEffect(() => {
     getPreferences().then((preferences) => {
-      setThemePreference(preferences.theme);
       if (!preferences.onboardingComplete) router.replace('/onboarding' as any);
     });
     Notifications.getLastNotificationResponseAsync().then((response) => {
@@ -44,20 +47,20 @@ function RootLayoutNav() {
     return () => subscription.remove();
   }, []);
 
-  const colorScheme = themePreference === 'system' ? systemColorScheme : themePreference;
-
   return (
     <ReminderProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-          <Stack.Screen name="auth" options={{ presentation: 'modal', title: 'Cloud account' }} />
-          <Stack.Screen name="feedback" options={{ presentation: 'modal', title: 'Feedback' }} />
-          <Stack.Screen name="create" options={{ presentation: 'modal', title: 'Create reminder' }} />
-          <Stack.Screen name="edit/[id]" options={{ presentation: 'modal', title: 'Edit reminder' }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-        </Stack>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+            <Stack.Screen name="auth" options={{ presentation: 'modal', title: 'Cloud account' }} />
+            <Stack.Screen name="feedback" options={{ presentation: 'modal', title: 'Feedback' }} />
+            <Stack.Screen name="edit/[id]" options={{ presentation: 'modal', title: 'Edit reminder' }} />
+            <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+          </Stack>
+          <SpeechCaption />
+        </View>
       </ThemeProvider>
     </ReminderProvider>
   );

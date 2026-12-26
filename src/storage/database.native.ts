@@ -27,6 +27,24 @@ export function initDatabase() {
       processed_at TEXT
     );
   `);
+  ensureReminderColumns();
+}
+
+function ensureReminderColumns() {
+  const columns = db.getAllSync('PRAGMA table_info(reminders)') as Array<{ name: string }>;
+  const names = new Set(columns.map((column) => column.name));
+  const additions: Array<[string, string]> = [
+    ['timezone', "TEXT"],
+    ['quiet_hours_enabled', "INTEGER NOT NULL DEFAULT 0"],
+    ['quiet_hours_start', "TEXT"],
+    ['quiet_hours_end', "TEXT"],
+    ['quiet_hours_policy', "TEXT"],
+    ['unanswered_timeout_minutes', "INTEGER"],
+    ['missed_policy', "TEXT"],
+  ];
+  for (const [name, definition] of additions) {
+    if (!names.has(name)) db.execSync(`ALTER TABLE reminders ADD COLUMN ${name} ${definition}`);
+  }
 }
 
 type ReminderRow = {
@@ -39,6 +57,13 @@ type ReminderRow = {
   delivery_mode: Reminder['deliveryMode'];
   status: Reminder['status'];
   created_at: string;
+  timezone: string | null;
+  quiet_hours_enabled: number;
+  quiet_hours_start: string | null;
+  quiet_hours_end: string | null;
+  quiet_hours_policy: Reminder['quietHoursPolicy'];
+  unanswered_timeout_minutes: number | null;
+  missed_policy: Reminder['missedPolicy'];
 };
 
 export function getReminders(): Reminder[] {
@@ -53,14 +78,23 @@ export function getReminders(): Reminder[] {
     deliveryMode: row.delivery_mode,
     status: row.status,
     createdAt: row.created_at,
+    timezone: row.timezone ?? undefined,
+    quietHoursEnabled: Boolean(row.quiet_hours_enabled),
+    quietHoursStart: row.quiet_hours_start ?? undefined,
+    quietHoursEnd: row.quiet_hours_end ?? undefined,
+    quietHoursPolicy: row.quiet_hours_policy ?? undefined,
+    unansweredTimeoutMinutes: row.unanswered_timeout_minutes ?? undefined,
+    missedPolicy: row.missed_policy ?? undefined,
   }));
 }
 
 export function saveReminder(reminder: Reminder) {
   db.runSync(
     `INSERT OR REPLACE INTO reminders
-      (id, title, spoken_text, category, scheduled_at, recurrence, delivery_mode, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, title, spoken_text, category, scheduled_at, recurrence, delivery_mode, status, created_at,
+       timezone, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_policy,
+       unanswered_timeout_minutes, missed_policy)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     reminder.id,
     reminder.title,
     reminder.spokenText,
@@ -70,6 +104,13 @@ export function saveReminder(reminder: Reminder) {
     reminder.deliveryMode,
     reminder.status,
     reminder.createdAt,
+    reminder.timezone ?? null,
+    reminder.quietHoursEnabled ? 1 : 0,
+    reminder.quietHoursStart ?? null,
+    reminder.quietHoursEnd ?? null,
+    reminder.quietHoursPolicy ?? null,
+    reminder.unansweredTimeoutMinutes ?? null,
+    reminder.missedPolicy ?? null,
   );
   queueOutbox('upsert', reminder);
 }

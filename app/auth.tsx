@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { supabase } from '@/src/services/supabase';
 import { sendMagicLink, signOut } from '@/src/services/auth';
+import { useAppTheme } from '@/src/services/appTheme';
 
 export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const { colors } = useAppTheme();
 
   useEffect(() => {
     if (!supabase) return;
@@ -34,23 +36,23 @@ export default function AuthScreen() {
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Cloud account</Text>
+    <ScrollView style={[styles.page, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <Text style={[styles.title, { color: colors.text }]}>Cloud account</Text>
       {!supabase ? (
-        <View style={styles.notice}><Text style={styles.noticeTitle}>Cloud sync is not configured</Text><Text style={styles.noticeText}>Add Supabase environment values and apply the migration to enable sign-in and backup.</Text></View>
+        <View style={[styles.notice, { backgroundColor: colors.surfaceSolid }]}><Text style={[styles.noticeTitle, { color: colors.textStrong }]}>Cloud sync is not configured</Text><Text style={[styles.noticeText, { color: colors.muted }]}>Add Supabase environment values and apply the migration to enable sign-in and backup.</Text></View>
       ) : signedInEmail ? (
         <>
-          <View style={styles.notice}><Text style={styles.noticeTitle}>Signed in</Text><Text style={styles.noticeText}>{signedInEmail}</Text></View>
-          <TouchableOpacity style={styles.primary} onPress={logout}><Text style={styles.primaryText}>Sign out</Text></TouchableOpacity>
+          <View style={[styles.notice, { backgroundColor: colors.surfaceSolid }]}><Text style={[styles.noticeTitle, { color: colors.textStrong }]}>Signed in</Text><Text style={[styles.noticeText, { color: colors.muted }]}>{signedInEmail}</Text></View>
+          <TouchableOpacity style={[styles.primary, { backgroundColor: colors.primary }]} onPress={logout}><Text style={[styles.primaryText, { color: colors.primaryText }]}>Sign out</Text></TouchableOpacity>
         </>
       ) : (
         <>
-          <Text style={styles.subtitle}>Send yourself a passwordless sign-in link.</Text>
-          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" style={styles.input} />
-          <TouchableOpacity style={styles.primary} onPress={submit}><Text style={styles.primaryText}>Send sign-in link</Text></TouchableOpacity>
+          <Text style={[styles.subtitle, { color: colors.muted }]}>Send yourself a passwordless sign-in link.</Text>
+          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com" placeholderTextColor={colors.subtle} style={[styles.input, { backgroundColor: colors.surfaceSolid, borderColor: colors.border, color: colors.textStrong }]} />
+          <TouchableOpacity style={[styles.primary, { backgroundColor: colors.primary }]} onPress={submit}><Text style={[styles.primaryText, { color: colors.primaryText }]}>Send sign-in link</Text></TouchableOpacity>
         </>
       )}
-      {status ? <Text style={styles.status}>{status}</Text> : null}
+      {status ? <Text style={[styles.status, { color: colors.accent }]}>{status}</Text> : null}
     </ScrollView>
   );
 }

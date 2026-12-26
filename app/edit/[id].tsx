@@ -3,15 +3,17 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useReminders } from '@/src/services/store';
 import { Reminder } from '@/src/domain/types';
+import { useAppTheme } from '@/src/services/appTheme';
 
 export default function EditReminderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { reminders, updateReminder, deleteReminder } = useReminders();
+  const { colors } = useAppTheme();
   const original = reminders.find((item) => item.id === id);
   const [draft, setDraft] = useState<Reminder | null>(original ? { ...original } : null);
 
   if (!draft) {
-    return <View style={styles.page}><Text style={styles.title}>Reminder not found</Text></View>;
+    return <View style={[styles.page, { backgroundColor: colors.background }]}><Text style={[styles.title, { color: colors.text }]}>Reminder not found</Text></View>;
   }
 
   function save() {
@@ -30,23 +32,23 @@ export default function EditReminderScreen() {
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <TouchableOpacity onPress={() => router.back()}><Text style={styles.back}>‹  Back</Text></TouchableOpacity>
-      <Text style={styles.title}>Edit reminder</Text>
-      <Text style={styles.label}>Title</Text>
-      <TextInput value={draft.title} onChangeText={(title) => setDraft({ ...draft, title, spokenText: title })} style={styles.input} />
-      <Text style={styles.label}>Spoken text</Text>
-      <TextInput value={draft.spokenText} onChangeText={(spokenText) => setDraft({ ...draft, spokenText })} multiline style={[styles.input, styles.textarea]} />
-      <Text style={styles.label}>Delivery</Text>
+    <ScrollView style={[styles.page, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <TouchableOpacity onPress={() => router.back()}><Text style={[styles.back, { color: colors.accent }]}>‹  Back</Text></TouchableOpacity>
+      <Text style={[styles.title, { color: colors.text }]}>Edit reminder</Text>
+      <Text style={[styles.label, { color: colors.subtle }]}>Title</Text>
+      <TextInput value={draft.title} onChangeText={(title) => setDraft({ ...draft, title, spokenText: title })} style={[styles.input, { backgroundColor: colors.surfaceSolid, borderColor: colors.border, color: colors.textStrong }]} />
+      <Text style={[styles.label, { color: colors.subtle }]}>Spoken text</Text>
+      <TextInput value={draft.spokenText} onChangeText={(spokenText) => setDraft({ ...draft, spokenText })} multiline style={[styles.input, styles.textarea, { backgroundColor: colors.surfaceSolid, borderColor: colors.border, color: colors.textStrong }]} />
+      <Text style={[styles.label, { color: colors.subtle }]}>Delivery</Text>
       <View style={styles.row}>
         {(['speak', 'notification', 'visual'] as const).map((mode) => (
-          <TouchableOpacity key={mode} onPress={() => setDraft({ ...draft, deliveryMode: mode })} style={[styles.option, draft.deliveryMode === mode && styles.optionActive]}>
-            <Text style={[styles.optionText, draft.deliveryMode === mode && styles.optionTextActive]}>{mode}</Text>
+          <TouchableOpacity key={mode} onPress={() => setDraft({ ...draft, deliveryMode: mode })} style={[styles.option, { backgroundColor: draft.deliveryMode === mode ? colors.primary : colors.accentSoft }]}>
+            <Text style={[styles.optionText, { color: draft.deliveryMode === mode ? colors.primaryText : colors.accent }]}>{mode}</Text>
           </TouchableOpacity>
         ))}
       </View>
-      <TouchableOpacity style={styles.save} onPress={save}><Text style={styles.saveText}>Save changes</Text></TouchableOpacity>
-      <TouchableOpacity style={styles.delete} onPress={remove}><Text style={styles.deleteText}>Delete reminder</Text></TouchableOpacity>
+      <TouchableOpacity style={[styles.save, { backgroundColor: colors.primary }]} onPress={save}><Text style={[styles.saveText, { color: colors.primaryText }]}>Save changes</Text></TouchableOpacity>
+      <TouchableOpacity style={styles.delete} onPress={remove}><Text style={[styles.deleteText, { color: colors.danger }]}>Delete reminder</Text></TouchableOpacity>
     </ScrollView>
   );
 }

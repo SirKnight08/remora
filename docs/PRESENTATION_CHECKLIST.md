@@ -17,7 +17,7 @@
 - [x] Explain background-speech limitations
 - [ ] Add Skip and optional sample-reminder action
 - [ ] Test onboarding on a real small-phone viewport
-- [ ] Add reduced-motion behavior for intro and orb
+- [x] Respect reduced-motion preferences for intro, companion orb and voice waveform
 
 ## Voice experience
 
@@ -26,8 +26,8 @@
 - [x] Preview installed device voices
 - [x] Allow a voice to be selected
 - [x] Use the selected voice for reminder playback
-- [ ] Add voice progress and stop controls
-- [ ] Add captions/transcript for every spoken reminder
+- [x] Add voice progress and stop controls
+- [x] Show a live transcript while a reminder is spoken
 - [ ] Test voice quality and availability on physical iOS/Android devices
 
 ## Visual system
@@ -36,8 +36,9 @@
 - [x] Add translucent/glass-style cards
 - [x] Add soft shadows and restrained borders
 - [x] Improve Create, Reminder, History and Settings hierarchy
-- [ ] Add dark-mode-specific glass treatments
-- [ ] Validate contrast and scalable text
+- [x] Add dark-mode-specific glass treatments across the main screens and forms
+- [x] Check key light/dark text and accent palette pairs against WCAG AA contrast
+- [ ] Validate scalable text and all control contrast across device sizes
 - [ ] Add haptic and motion feedback consistently
 - [ ] Remove remaining scaffold typography/assets
 
@@ -47,7 +48,7 @@
 - [x] Add a prominent Create tab
 - [ ] Replace system icons with a custom REMORA icon set if needed
 - [ ] Validate bottom-tab labels and touch targets on Android and iOS
-- [ ] Add active/inactive icon motion
+- [x] Keep active and inactive tab icons visible with clear contrast
 
 ## App icon and splash
 

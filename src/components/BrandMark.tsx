@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 type BrandMarkProps = {
   size?: number;
@@ -10,12 +10,13 @@ type BrandMarkProps = {
 
 export function BrandMark({ size = 72, identity = 'REMORA', active = false }: BrandMarkProps) {
   const scale = useSharedValue(1);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    scale.value = active
+    scale.value = active && !reduceMotion
       ? withRepeat(withSequence(withTiming(1.06, { duration: 700 }), withTiming(0.96, { duration: 700 })), -1, true)
-      : withTiming(1, { duration: 300 });
-  }, [active, scale]);
+      : withTiming(1, { duration: reduceMotion ? 0 : 300 });
+  }, [active, reduceMotion, scale]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

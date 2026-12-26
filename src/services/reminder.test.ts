@@ -19,6 +19,20 @@ describe('parseReminderInput', () => {
     expect(draft.recurrence).toBe('daily');
     expect(draft.scheduledAt.getHours()).toBe(8);
   });
+
+  it('parses relative durations', () => {
+    const draft = parseReminderInput('Remind me to stretch in 30 minutes', new Date('2026-12-23T10:00:00'));
+    expect(draft.title).toBe('stretch');
+    expect(draft.scheduledAt.getHours()).toBe(10);
+    expect(draft.scheduledAt.getMinutes()).toBe(30);
+  });
+
+  it('parses a named weekday recurrence', () => {
+    const draft = parseReminderInput('Remind me every Monday to review my tasks', new Date('2026-12-23T10:00:00'));
+    expect(draft.recurrence).toBe('weekly');
+    expect(draft.title).toBe('to review my tasks');
+    expect(draft.scheduledAt.getDay()).toBe(1);
+  });
 });
 
 describe('nextOccurrence', () => {

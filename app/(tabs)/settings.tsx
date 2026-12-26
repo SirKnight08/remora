@@ -9,12 +9,13 @@ import { useEffect } from 'react';
 import { getPreferences, savePreferences } from '@/src/services/preferences';
 import * as Speech from 'expo-speech';
 import { BrandMark } from '@/src/components/BrandMark';
+import { useAppTheme } from '@/src/services/appTheme';
 
 export default function SettingsScreen() {
   const { sync, exportData, deleteAll, pendingSyncCount, lastSyncAt } = useReminders();
+  const { colors, themePreference: theme, setThemePreference: changeTheme } = useAppTheme();
   const [quietHours, setQuietHours] = useState(true);
   const [offlineOnly, setOfflineOnly] = useState(true);
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
   const [voices, setVoices] = useState<Speech.Voice[]>([]);
   const [syncStatus, setSyncStatus] = useState('');
   const [voiceId, setVoiceId] = useState<string | null>(null);
@@ -23,7 +24,6 @@ export default function SettingsScreen() {
     getPreferences().then((preferences) => {
       setQuietHours(preferences.quietHoursEnabled);
       setOfflineOnly(preferences.offlineOnly);
-      setTheme(preferences.theme);
       setVoiceId(preferences.voiceId);
     });
     Speech.getAvailableVoicesAsync().then(setVoices).catch(() => setVoices([]));
@@ -39,12 +39,6 @@ export default function SettingsScreen() {
     setOfflineOnly(value);
     const preferences = await getPreferences();
     await savePreferences({ ...preferences, offlineOnly: value });
-  }
-
-  async function changeTheme(value: 'light' | 'dark' | 'system') {
-    setTheme(value);
-    const preferences = await getPreferences();
-    await savePreferences({ ...preferences, theme: value });
   }
 
   async function syncNow() {
@@ -104,62 +98,62 @@ export default function SettingsScreen() {
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Settings</Text>
-      <View style={styles.profile}>
+    <ScrollView style={[styles.page, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
+      <View style={[styles.profile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <BrandMark size={54} />
-        <View><Text style={styles.profileName}>REMORA</Text><Text style={styles.profileMeta}>Local companion</Text></View>
+        <View><Text style={[styles.profileName, { color: colors.textStrong }]}>REMORA</Text><Text style={[styles.profileMeta, { color: colors.subtle }]}>Local companion</Text></View>
       </View>
-      <Text style={styles.section}>Experience</Text>
-      <View style={styles.card}>
-        <Setting label="Quiet hours" detail="Reduce interruptions after 10 PM" value={quietHours} onChange={changeQuietHours} />
-        <Setting label="Offline-first mode" detail="Keep local reminders available" value={offlineOnly} onChange={changeOfflineOnly} />
+      <Text style={[styles.section, { color: colors.subtle }]}>Experience</Text>
+      <View style={[styles.card, { backgroundColor: colors.surfaceSolid }]}>
+        <Setting label="Quiet hours" detail="Reduce interruptions after 10 PM" value={quietHours} onChange={changeQuietHours} colors={colors} />
+        <Setting label="Offline-first mode" detail="Keep local reminders available" value={offlineOnly} onChange={changeOfflineOnly} colors={colors} />
       </View>
-      <Text style={styles.section}>Theme</Text>
+      <Text style={[styles.section, { color: colors.subtle }]}>Theme</Text>
       <View style={styles.themeRow}>
         {(['light', 'dark', 'system'] as const).map((value) => (
-          <TouchableOpacity key={value} onPress={() => changeTheme(value)} style={[styles.themeOption, theme === value && styles.themeOptionActive]}>
-            <Text style={[styles.themeText, theme === value && styles.themeTextActive]}>{value}</Text>
+          <TouchableOpacity key={value} onPress={() => changeTheme(value)} style={[styles.themeOption, { backgroundColor: theme === value ? colors.primary : colors.surfaceSolid, borderColor: colors.border }]}>
+            <Text style={[styles.themeText, { color: theme === value ? colors.primaryText : colors.muted }]}>{value}</Text>
           </TouchableOpacity>
         ))}
       </View>
-      <Text style={styles.section}>Voice library</Text>
-      <View style={styles.statusCard}>
-        <Text style={styles.statusTitle}>{voices.length ? `${voices.length} device voices available` : 'No voice availability data yet'}</Text>
-        <Text style={styles.statusDetail}>{voices.slice(0, 3).map((voice) => voice.name).join(', ')}</Text>
+      <Text style={[styles.section, { color: colors.subtle }]}>Voice library</Text>
+      <View style={[styles.statusCard, { backgroundColor: colors.surfaceMuted }]}>
+        <Text style={[styles.statusTitle, { color: colors.accent }]}>{voices.length ? `${voices.length} device voices available` : 'No voice availability data yet'}</Text>
+        <Text style={[styles.statusDetail, { color: colors.muted }]}>{voices.slice(0, 3).map((voice) => voice.name).join(', ')}</Text>
       </View>
       {voices.slice(0, 8).map((voice) => (
-        <TouchableOpacity key={voice.identifier} onPress={() => selectVoice(voice.identifier)} style={[styles.voiceRow, voiceId === voice.identifier && styles.voiceRowActive]}>
+        <TouchableOpacity key={voice.identifier} onPress={() => selectVoice(voice.identifier)} style={[styles.voiceRow, { backgroundColor: voiceId === voice.identifier ? colors.accentSoft : colors.surface, borderColor: voiceId === voice.identifier ? colors.accent : colors.border }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.voiceName}>{voice.name}</Text>
-            <Text style={styles.voiceMeta}>{voice.language}</Text>
+            <Text style={[styles.voiceName, { color: colors.textStrong }]}>{voice.name}</Text>
+            <Text style={[styles.voiceMeta, { color: colors.subtle }]}>{voice.language}</Text>
           </View>
-          <TouchableOpacity onPress={() => {
+          <TouchableOpacity accessibilityRole="button" onPress={() => {
             Speech.speak(`This is ${voice.name}.`, { voice: voice.identifier, language: voice.language });
-          }}><Text style={styles.previewText}>Preview</Text></TouchableOpacity>
+          }}><Text style={[styles.previewText, { color: colors.accent }]}>Preview</Text></TouchableOpacity>
         </TouchableOpacity>
       ))}
-      <Text style={styles.section}>Account & privacy</Text>
-      <Link href={"/auth" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Cloud account</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
-      <TouchableOpacity style={styles.row} onPress={syncNow}><Text style={styles.rowText}>Sync now</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
-      {syncStatus ? <Text style={styles.syncStatus}>{syncStatus}</Text> : null}
-      <View style={styles.statusCard}>
-        <Text style={styles.statusTitle}>{pendingSyncCount} pending changes</Text>
-        <Text style={styles.statusDetail}>{lastSyncAt ? `Last synced ${new Date(lastSyncAt).toLocaleString()}` : 'Not synced yet'}</Text>
+      <Text style={[styles.section, { color: colors.subtle }]}>Account & privacy</Text>
+      <Link href={"/auth" as any} asChild><TouchableOpacity style={{ ...styles.row, backgroundColor: colors.surfaceSolid }}><Text style={[styles.rowText, { color: colors.textStrong }]}>Cloud account</Text><Text style={[styles.chevron, { color: colors.subtle }]}>›</Text></TouchableOpacity></Link>
+      <TouchableOpacity style={[styles.row, { backgroundColor: colors.surfaceSolid }]} onPress={syncNow}><Text style={[styles.rowText, { color: colors.textStrong }]}>Sync now</Text><Text style={[styles.chevron, { color: colors.subtle }]}>›</Text></TouchableOpacity>
+      {syncStatus ? <Text style={[styles.syncStatus, { color: colors.accent }]}>{syncStatus}</Text> : null}
+      <View style={[styles.statusCard, { backgroundColor: colors.surfaceMuted }]}>
+        <Text style={[styles.statusTitle, { color: colors.accent }]}>{pendingSyncCount} pending changes</Text>
+        <Text style={[styles.statusDetail, { color: colors.muted }]}>{lastSyncAt ? `Last synced ${new Date(lastSyncAt).toLocaleString()}` : 'Not synced yet'}</Text>
       </View>
-      <TouchableOpacity style={styles.row} onPress={exportReminders}><Text style={styles.rowText}>Export data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
-      <Link href={"/feedback" as any} asChild><TouchableOpacity style={styles.row}><Text style={styles.rowText}>Send feedback</Text><Text style={styles.chevron}>›</Text></TouchableOpacity></Link>
-      <TouchableOpacity style={styles.row} onPress={confirmDelete}><Text style={styles.rowText}>Delete account data</Text><Text style={styles.chevron}>›</Text></TouchableOpacity>
-      <Text style={styles.footer}>REMORA stores reminders locally on this device. Cloud backup is available only after Supabase configuration.</Text>
+      <TouchableOpacity style={[styles.row, { backgroundColor: colors.surfaceSolid }]} onPress={exportReminders}><Text style={[styles.rowText, { color: colors.textStrong }]}>Export data</Text><Text style={[styles.chevron, { color: colors.subtle }]}>›</Text></TouchableOpacity>
+      <Link href={"/feedback" as any} asChild><TouchableOpacity style={{ ...styles.row, backgroundColor: colors.surfaceSolid }}><Text style={[styles.rowText, { color: colors.textStrong }]}>Send feedback</Text><Text style={[styles.chevron, { color: colors.subtle }]}>›</Text></TouchableOpacity></Link>
+      <TouchableOpacity style={[styles.row, { backgroundColor: colors.surfaceSolid }]} onPress={confirmDelete}><Text style={[styles.rowText, { color: colors.textStrong }]}>Delete account data</Text><Text style={[styles.chevron, { color: colors.subtle }]}>›</Text></TouchableOpacity>
+      <Text style={[styles.footer, { color: colors.subtle }]}>REMORA stores reminders locally on this device. Cloud backup is available only after Supabase configuration.</Text>
     </ScrollView>
   );
 }
 
-function Setting({ label, detail, value, onChange }: { label: string; detail: string; value: boolean; onChange: (value: boolean) => void }) {
+function Setting({ label, detail, value, onChange, colors }: { label: string; detail: string; value: boolean; onChange: (value: boolean) => void; colors: ReturnType<typeof useAppTheme>['colors'] }) {
   return (
-    <View style={styles.setting}>
-      <View style={{ flex: 1 }}><Text style={styles.settingTitle}>{label}</Text><Text style={styles.settingDetail}>{detail}</Text></View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: '#7C8CF8' }} />
+    <View style={[styles.setting, { borderBottomColor: colors.separator }]}>
+      <View style={{ flex: 1 }}><Text style={[styles.settingTitle, { color: colors.textStrong }]}>{label}</Text><Text style={[styles.settingDetail, { color: colors.subtle }]}>{detail}</Text></View>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent }} />
     </View>
   );
 }

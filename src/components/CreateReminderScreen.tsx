@@ -1,15 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ParsedReminder } from '@/src/domain/types';
 import { parseReminderInput } from '@/src/services/parser';
 import { useReminders } from '@/src/services/store';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
+import { useAppTheme } from '@/src/services/appTheme';
 
 const recurrences: Array<ParsedReminder['recurrence']> = ['once', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
 
 export default function CreateScreen() {
   const { addReminder } = useReminders();
+  const { colors } = useAppTheme();
   const params = useLocalSearchParams<{ draft?: string }>();
   const initialDraft = typeof params.draft === 'string' && params.draft.trim()
     ? params.draft.trim()
@@ -27,13 +29,6 @@ export default function CreateScreen() {
   });
   useSpeechRecognitionEvent('end', () => setListening(false));
   useSpeechRecognitionEvent('error', () => setListening(false));
-
-  useEffect(() => {
-    if (typeof params.draft === 'string' && params.draft.trim()) {
-      setInput(params.draft);
-      setDraft(parseReminderInput(params.draft));
-    }
-  }, [params.draft]);
 
   async function listen() {
     const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
@@ -69,14 +64,16 @@ export default function CreateScreen() {
       recurrence: draft.recurrence,
       deliveryMode: delivery,
     });
+    setInput('');
+    setDraft(null);
     router.replace('/(tabs)');
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <TouchableOpacity onPress={() => router.back()}><Text style={styles.back}>‹  Back</Text></TouchableOpacity>
-      <Text style={styles.title}>Create reminder</Text>
-      <Text style={styles.label}>Type naturally</Text>
+    <ScrollView style={[styles.page, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <TouchableOpacity onPress={() => router.back()}><Text style={[styles.back, { color: colors.accent }]}>‹  Back</Text></TouchableOpacity>
+      <Text style={[styles.title, { color: colors.text }]}>Create reminder</Text>
+      <Text style={[styles.label, { color: colors.subtle }]}>Type naturally</Text>
       {Platform.OS === 'web' ? (
         <>
           <textarea
@@ -87,9 +84,9 @@ export default function CreateScreen() {
               setDraft(null);
             }}
             placeholder="Remind me to call Mum tomorrow at 6 PM"
-            style={{ width: '100%', minHeight: 110, boxSizing: 'border-box', backgroundColor: '#FFFFFF', borderRadius: 18, border: '1px solid #E5E8F3', padding: 16, color: '#272938', fontSize: 18, resize: 'vertical' }}
+            style={{ width: '100%', minHeight: 110, boxSizing: 'border-box', backgroundColor: colors.surfaceSolid, borderRadius: 18, border: `1px solid ${colors.border}`, padding: 16, color: colors.textStrong, fontSize: 18, resize: 'vertical' }}
           />
-          <button type="button" onClick={prepare} style={{ width: '100%', backgroundColor: '#171827', color: '#FFFFFF', border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 12 }}>
+          <button type="button" onClick={prepare} style={{ width: '100%', backgroundColor: colors.primary, color: colors.primaryText, border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 12 }}>
             Review schedule
           </button>
         </>
@@ -99,48 +96,48 @@ export default function CreateScreen() {
             value={input}
             onChangeText={(value) => { setInput(value); setDraft(null); }}
             placeholder="Remind me to call Mum tomorrow at 6 PM"
-            placeholderTextColor="#A1A5B8"
+            placeholderTextColor={colors.subtle}
             multiline
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.textStrong }]}
           />
           <Pressable accessibilityRole="button" style={({ pressed }) => [styles.parseButton, pressed && styles.pressed]} onPress={prepare}>
             <Text style={styles.parseText}>Review schedule</Text>
           </Pressable>
         </>
       )}
-      <TouchableOpacity style={[styles.voiceButton, listening && styles.voiceButtonActive]} onPress={() => listening ? ExpoSpeechRecognitionModule.abort() : listen()}>
-        <Text style={styles.voiceText}>{listening ? 'Listening… Tap to stop' : '🎙  Speak reminder'}</Text>
+      <TouchableOpacity style={[styles.voiceButton, { backgroundColor: listening ? colors.accentSoft : colors.surfaceMuted, borderColor: listening ? colors.accent : colors.border }]} onPress={() => listening ? ExpoSpeechRecognitionModule.abort() : listen()}>
+        <Text style={[styles.voiceText, { color: colors.accent }]}>{listening ? 'Listening… Tap to stop' : '🎙  Speak reminder'}</Text>
       </TouchableOpacity>
 
       {draft && (
-        <View style={styles.preview}>
-          <Text style={styles.previewLabel}>PLEASE CONFIRM</Text>
-          <TextInput value={draft.title} onChangeText={(title) => setDraft({ ...draft, title, spokenText: title })} style={styles.titleInput} />
-          <Text style={styles.previewMeta}>{draft.scheduledAt.toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}</Text>
-          {draft.ambiguities.map((item) => <Text key={item} style={styles.warning}>• {item}</Text>)}
-          <Text style={styles.fieldLabel}>Repeat</Text>
+        <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.previewLabel, { color: colors.accent }]}>PLEASE CONFIRM</Text>
+          <TextInput value={draft.title} onChangeText={(title) => setDraft({ ...draft, title, spokenText: title })} style={[styles.titleInput, { color: colors.textStrong, borderBottomColor: colors.separator }]} />
+          <Text style={[styles.previewMeta, { color: colors.muted }]}>{draft.scheduledAt.toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}</Text>
+          {draft.ambiguities.map((item) => <Text key={item} style={[styles.warning, { color: colors.warning }]}>• {item}</Text>)}
+          <Text style={[styles.fieldLabel, { color: colors.subtle }]}>Repeat</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.options}>
             {recurrences.map((item) => (
-              <TouchableOpacity key={item} onPress={() => setDraft({ ...draft, recurrence: item })} style={[styles.option, draft.recurrence === item && styles.optionActive]}>
-                <Text style={[styles.optionText, draft.recurrence === item && styles.optionTextActive]}>{item}</Text>
+              <TouchableOpacity key={item} onPress={() => setDraft({ ...draft, recurrence: item })} style={[styles.option, { backgroundColor: draft.recurrence === item ? colors.primary : colors.accentSoft }]}>
+                <Text style={[styles.optionText, { color: draft.recurrence === item ? colors.primaryText : colors.accent }]}>{item}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
-          <Text style={styles.fieldLabel}>Delivery</Text>
+          <Text style={[styles.fieldLabel, { color: colors.subtle }]}>Delivery</Text>
           <View style={styles.deliveryRow}>
             {(['speak', 'notification', 'visual'] as const).map((item) => (
-              <TouchableOpacity key={item} onPress={() => setDelivery(item)} style={[styles.delivery, delivery === item && styles.deliveryActive]}>
-                <Text style={[styles.optionText, delivery === item && styles.optionTextActive]}>{item}</Text>
+              <TouchableOpacity key={item} onPress={() => setDelivery(item)} style={[styles.delivery, { backgroundColor: delivery === item ? colors.primary : colors.accentSoft }]}>
+                <Text style={[styles.optionText, { color: delivery === item ? colors.primaryText : colors.accent }]}>{item}</Text>
               </TouchableOpacity>
             ))}
           </View>
           {Platform.OS === 'web' ? (
-            <button type="button" onClick={save} style={{ width: '100%', backgroundColor: '#6D7FF7', color: '#FFFFFF', border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 20 }}>
+            <button type="button" onClick={save} style={{ width: '100%', backgroundColor: colors.primary, color: colors.primaryText, border: 'none', borderRadius: 18, padding: '16px', fontSize: 16, fontWeight: 800, cursor: 'pointer', marginTop: 20 }}>
               Save reminder
             </button>
           ) : (
-            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]} onPress={save}>
-              <Text style={styles.saveText}>Save reminder</Text>
+            <Pressable accessibilityRole="button" style={({ pressed }) => [styles.saveButton, { backgroundColor: colors.primary }, pressed && styles.pressed]} onPress={save}>
+              <Text style={[styles.saveText, { color: colors.primaryText }]}>Save reminder</Text>
             </Pressable>
           )}
         </View>

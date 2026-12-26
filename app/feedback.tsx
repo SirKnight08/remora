@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Constants from 'expo-constants';
 import { supabase } from '@/src/services/supabase';
+import { useAppTheme } from '@/src/services/appTheme';
 
 export default function FeedbackScreen() {
   const [category, setCategory] = useState('Bug');
   const [message, setMessage] = useState('');
   const [diagnostics, setDiagnostics] = useState(false);
   const [status, setStatus] = useState('');
+  const { colors } = useAppTheme();
 
   async function submit() {
     if (!message.trim()) {
@@ -42,24 +44,24 @@ export default function FeedbackScreen() {
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <TouchableOpacity onPress={() => router.back()}><Text style={styles.back}>‹  Back</Text></TouchableOpacity>
-      <Text style={styles.title}>Send feedback</Text>
-      <Text style={styles.subtitle}>Reminder content is never attached.</Text>
+    <ScrollView style={[styles.page, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <TouchableOpacity onPress={() => router.back()}><Text style={[styles.back, { color: colors.accent }]}>‹  Back</Text></TouchableOpacity>
+      <Text style={[styles.title, { color: colors.text }]}>Send feedback</Text>
+      <Text style={[styles.subtitle, { color: colors.muted }]}>Reminder content is never attached.</Text>
       <View style={styles.categories}>
         {['Bug', 'Idea', 'Voice', 'Sync'].map((item) => (
-          <TouchableOpacity key={item} onPress={() => setCategory(item)} style={[styles.category, category === item && styles.categoryActive]}>
-            <Text style={[styles.categoryText, category === item && styles.categoryTextActive]}>{item}</Text>
+          <TouchableOpacity key={item} onPress={() => setCategory(item)} style={[styles.category, { backgroundColor: category === item ? colors.primary : colors.accentSoft }]}>
+            <Text style={[styles.categoryText, { color: category === item ? colors.primaryText : colors.accent }]}>{item}</Text>
           </TouchableOpacity>
         ))}
       </View>
-      <TextInput value={message} onChangeText={setMessage} placeholder="Describe what happened..." multiline style={styles.input} />
-      <View style={styles.setting}>
-        <View style={{ flex: 1 }}><Text style={styles.settingTitle}>Include diagnostics</Text><Text style={styles.settingDetail}>App version and platform only</Text></View>
-        <Switch value={diagnostics} onValueChange={setDiagnostics} trackColor={{ true: '#7C8CF8' }} />
+      <TextInput value={message} onChangeText={setMessage} placeholder="Describe what happened..." placeholderTextColor={colors.subtle} multiline style={[styles.input, { backgroundColor: colors.surfaceSolid, borderColor: colors.border, color: colors.textStrong }]} />
+      <View style={[styles.setting, { backgroundColor: colors.surfaceSolid }]}>
+        <View style={{ flex: 1 }}><Text style={[styles.settingTitle, { color: colors.textStrong }]}>Include diagnostics</Text><Text style={[styles.settingDetail, { color: colors.subtle }]}>App version and platform only</Text></View>
+        <Switch value={diagnostics} onValueChange={setDiagnostics} trackColor={{ true: colors.accent }} />
       </View>
-      {status ? <Text style={styles.status}>{status}</Text> : null}
-      <TouchableOpacity style={styles.submit} onPress={submit}><Text style={styles.submitText}>Submit feedback</Text></TouchableOpacity>
+      {status ? <Text style={[styles.status, { color: colors.danger }]}>{status}</Text> : null}
+      <TouchableOpacity style={[styles.submit, { backgroundColor: colors.primary }]} onPress={submit}><Text style={[styles.submitText, { color: colors.primaryText }]}>Submit feedback</Text></TouchableOpacity>
     </ScrollView>
   );
 }

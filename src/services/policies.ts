@@ -15,7 +15,7 @@ export function isWithinQuietHours(reminder: Reminder, now = new Date()) {
 }
 
 export function reconcileMissedReminder(reminder: Reminder, now = new Date()) {
-  if (reminder.status !== 'scheduled') return reminder;
+  if (reminder.status !== 'scheduled' && reminder.status !== 'snoozed') return reminder;
   const scheduled = new Date(reminder.scheduledAt);
   if (scheduled >= now) return reminder;
   switch (reminder.missedPolicy ?? 'catch_up') {

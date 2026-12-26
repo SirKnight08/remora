@@ -5,76 +5,82 @@ import { useEffect, useState } from 'react';
 import { getPreferences, CompanionIdentity } from '@/src/services/preferences';
 import { BrandMark } from '@/src/components/BrandMark';
 import { VoiceVisualizer } from '@/src/components/VoiceVisualizer';
+import { useAppTheme } from '@/src/services/appTheme';
 
 export default function HomeScreen() {
-  const { reminders, speak, isSpeaking } = useReminders();
+  const { reminders, speak, stopSpeaking, isSpeaking } = useReminders();
+  const { colors } = useAppTheme();
   const [companion, setCompanion] = useState<CompanionIdentity>('REMORA');
   useEffect(() => {
     getPreferences().then((preferences) => setCompanion(preferences.companion));
   }, []);
-  const active = reminders.filter((item) => item.status === 'scheduled');
+  const active = reminders.filter((item) => item.status === 'scheduled' || item.status === 'snoozed');
   const next = [...active].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0];
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.page, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.kicker}>GOOD MORNING</Text>
-          <Text style={styles.title}>What matters next?</Text>
+          <Text style={[styles.kicker, { color: colors.subtle }]}>GOOD MORNING</Text>
+          <Text style={[styles.title, { color: colors.text }]}>What matters next?</Text>
         </View>
         <BrandMark size={54} identity={companion} active={isSpeaking} />
       </View>
 
       {next ? (
-        <View style={styles.hero}>
-          <Text style={styles.heroLabel}>NEXT REMINDER</Text>
-          <Text style={styles.heroTitle}>{next.title}</Text>
-          <Text style={styles.heroTime}>{new Date(next.scheduledAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</Text>
+        <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.heroLabel, { color: colors.accent }]}>NEXT REMINDER</Text>
+          <Text style={[styles.heroTitle, { color: colors.text }]}>{next.title}</Text>
+          <Text style={[styles.heroTime, { color: colors.muted }]}>{new Date(next.scheduledAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</Text>
           <View style={styles.voiceRow}>
-            <TouchableOpacity style={styles.speakButton} onPress={() => speak(next.spokenText)}>
-              <Text style={styles.speakText}>{isSpeaking ? 'Speaking' : 'Hear reminder'}</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isSpeaking ? 'Stop speaking' : 'Hear reminder'}
+              style={[styles.speakButton, { backgroundColor: colors.accentSoft }]}
+              onPress={() => isSpeaking ? stopSpeaking() : speak(next.spokenText)}>
+              <Text style={[styles.speakText, { color: colors.accent }]}>{isSpeaking ? 'Stop speaking' : 'Hear reminder'}</Text>
             </TouchableOpacity>
             <VoiceVisualizer active={isSpeaking} />
           </View>
         </View>
       ) : (
-        <View style={styles.hero}>
-          <Text style={styles.heroLabel}>TODAY</Text>
-          <Text style={styles.heroTitle}>Your day is clear</Text>
-          <Text style={styles.heroTime}>Add a reminder when something matters.</Text>
+        <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.heroLabel, { color: colors.accent }]}>TODAY</Text>
+          <Text style={[styles.heroTitle, { color: colors.text }]}>Your day is clear</Text>
+          <Text style={[styles.heroTime, { color: colors.muted }]}>Add a reminder when something matters.</Text>
         </View>
       )}
 
       {active.length > 0 && (
         <TouchableOpacity
-          style={styles.briefingCard}
+          style={[styles.briefingCard, { backgroundColor: colors.surfaceMuted }]}
           onPress={() => speak(`Good morning. Here is your briefing. ${active.slice(0, 5).map((item) => `${item.title} at ${new Date(item.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`).join('. ')}`)}>
           <View>
-            <Text style={styles.briefingLabel}>MORNING BRIEFING</Text>
-            <Text style={styles.briefingTitle}>Hear today at a glance</Text>
+            <Text style={[styles.briefingLabel, { color: colors.accent }]}>MORNING BRIEFING</Text>
+            <Text style={[styles.briefingTitle, { color: colors.textStrong }]}>Hear today at a glance</Text>
           </View>
-          <Text style={styles.briefingAction}>Play</Text>
+          <Text style={[styles.briefingAction, { color: colors.accent }]}>Play</Text>
         </TouchableOpacity>
       )}
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Today</Text>
-        <Text style={styles.count}>{active.length} active</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Today</Text>
+        <Text style={[styles.count, { color: colors.muted }]}>{active.length} active</Text>
       </View>
 
       {active.slice(0, 5).map((item) => (
-        <View key={item.id} style={styles.card}>
+        <View key={item.id} style={[styles.card, { backgroundColor: colors.surfaceSolid, borderColor: colors.border }]}>
           <View style={styles.cardMark} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.cardMeta}>{item.recurrence} · {new Date(item.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
+            <Text style={[styles.cardTitle, { color: colors.textStrong }]}>{item.title}</Text>
+            <Text style={[styles.cardMeta, { color: colors.subtle }]}>{item.recurrence} · {new Date(item.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
           </View>
         </View>
       ))}
 
       <Link href="/create" asChild>
-        <TouchableOpacity style={styles.createButton}>
-          <Text style={styles.createText}>＋  Create reminder</Text>
+        <TouchableOpacity style={{ ...styles.createButton, backgroundColor: colors.primary }}>
+          <Text style={[styles.createText, { color: colors.primaryText }]}>＋  Create reminder</Text>
         </TouchableOpacity>
       </Link>
     </ScrollView>
